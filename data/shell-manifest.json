@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-splash-ring-6f57915588bf2b24",
+  "build": "echo-shell-editor-20261202T220024Z-bba61698",
   "files": [
     {
       "file": "index.html",
-      "sha256": "237214bd1124e029d49e59f61edbf9a0d0f6a60646bba3fb714413b31eba73af",
-      "bytes": 46964
+      "sha256": "da2fe7f370b2eeb38f884d6f001ce0de2416c31a94e8b7be2822d458b63e7dcc",
+      "bytes": 46968
     },
     {
       "file": "manifest.webmanifest",
