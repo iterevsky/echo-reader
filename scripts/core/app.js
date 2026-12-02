@@ -221,9 +221,9 @@ import { createReaderScreen } from '../screens/reader.js';
     splash.querySelector('.splash__tap-hint')?.removeAttribute('hidden');
     title.setAttribute('aria-hidden', 'true');
     tapButton.disabled = false;
-    tapButton.setAttribute('aria-label', 'Открыть книгу ЭХО');
+    tapButton.setAttribute('aria-label', 'Показать название книги');
     phase = 'waiting';
-    showTitle();
+    splashEffects.start();
   }
 
   async function renderRoute(route) {
@@ -335,8 +335,7 @@ import { createReaderScreen } from '../screens/reader.js';
     splash.dataset.idle = '0';
 
     title.setAttribute('aria-hidden', 'false');
-    tapButton.setAttribute('aria-label', 'Открыть книгу ЭХО');
-    splashEffects.start();
+    tapButton.setAttribute('aria-label', 'Перейти к оглавлению');
 
     // Каталог подготавливается заранее, но не задерживает появление заставки.
     ensureCatalog().catch((error) => {
@@ -355,24 +354,11 @@ import { createReaderScreen } from '../screens/reader.js';
     clearTimers();
     tapButton.disabled = true;
     try {
-      const chapters = await ensureCatalog();
+      await ensureCatalog();
       if (epoch !== navigationEpoch) return;
       navigation.push('contents');
-      const saved = chapters.find(chapter => chapter.id === getState().currentChapterId);
-      if (saved) {
-        try {
-          const opened = await reader.openChapter(saved, { restorePosition: true });
-          if (epoch !== navigationEpoch || !opened) return;
-          navigation.push('reader', saved.id);
-          contents.hide();
-          reader.show();
-        } catch (error) {
-          if (epoch !== navigationEpoch) return;
-          reader.hide();
-          contents.show();
-          showNavigationError(error);
-        }
-      } else contents.show();
+      reader.hide();
+      contents.show();
       phase = 'leaving';
       splash.dataset.phase = 'leaving';
       tapButton.setAttribute('aria-label', 'Переход');
@@ -392,7 +378,7 @@ import { createReaderScreen } from '../screens/reader.js';
   }
 
   function handleSplashTap() {
-    if (phase === 'waiting') showTitle();
+    if (phase === 'waiting') { showTitle(); return; }
     if (phase === 'title-visible') leaveSplash();
   }
 
@@ -403,12 +389,12 @@ import { createReaderScreen } from '../screens/reader.js';
   if (initialRoute && initialRoute.screen !== 'splash') {
     renderRoute(initialRoute).catch(showNavigationError);
   } else if (shellResume?.screen === 'title-visible') {
-    showTitle();
+    returnToSplash();
   } else if (shellResume?.screen === 'contents') {
     navigation.replace('contents');
     renderRoute({ screen: 'contents' }).catch(showNavigationError);
   } else {
-    showTitle();
+    returnToSplash();
   }
   checkShellUpdate(true);
 

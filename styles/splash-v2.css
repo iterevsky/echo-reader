@@ -1,163 +1,100 @@
-/* ЭХО · заставка 2.0. Стили ограничены экраном .splash. */
-.splash {
-  background: #191b1d;
-  opacity: 1;
-  transition: opacity 680ms ease-in-out;
-}
-.splash::before {
-  content: '';
-  position: absolute;
-  inset: -32px;
-  background: linear-gradient(90deg, #181b20b8, #25232355 50%, #181b20b8),
-    url('../assets/images/splash-original.png') center 43% / cover no-repeat;
-  filter: blur(26px) saturate(.65) brightness(.67);
-  pointer-events: none;
-}
-.splash .splash__photo,
-.splash[data-phase="leaving"] .splash__photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: auto;
-  transform: scale(1.002);
-  transform-origin: 50% 53%;
-  filter: brightness(.98) saturate(.93) contrast(.98);
-  animation: echo-v2-breathe 34s 2s ease-in-out infinite,
-             echo-v2-tones 42s 2s ease-in-out infinite;
-  will-change: auto;
-}
-.splash .splash__image,
-.splash[data-phase="leaving"] .splash__image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 45%;
-  filter: none;
-  animation: none;
-  will-change: auto;
+/* ЭХО · RC2. Only splash rules; original photograph untouched. */
+.splash { background: #202326; opacity: 1; transition: opacity 680ms ease-in-out; }
+/* Static, deliberately dark surround. No second copy of the photograph. */
+.splash::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, #353431, #1b1e21 72%); pointer-events: none; }
+.splash .splash__photo, .splash[data-phase="leaving"] .splash__photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: auto;
+  overflow: hidden; transform: none; filter: none;
+  animation: echo-v2-arrive 1.35s ease-out both; will-change: auto;
 }
 @media (orientation: landscape) {
-  .splash .splash__photo,
-  .splash[data-phase="leaving"] .splash__photo {
-    width: min(100%, 56.28vh);
-    width: min(100%, 56.28svh);
-    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  .splash .splash__photo, .splash[data-phase="leaving"] .splash__photo {
+    width: min(100%, 56.28vh); width: min(100%, 56.28svh);
+    /* Mask is fixed on the outer frame; it never scales or changes brightness. */
+    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
   }
 }
-.splash .splash__ripples,
-.splash .splash__light,
-.splash .splash__shadow {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
+@media (max-aspect-ratio: 2/5) {
+  .splash .splash__photo, .splash[data-phase="leaving"] .splash__photo { height: min(100%, 215vw); }
 }
-.splash .splash__ripples { display: block; }
-/* Солнце на исходном кадре слева, у горизонта. Свет не пересекает лицо. */
+.splash .splash__scene {
+  position: absolute; inset: 0; transform-origin: 50% 53%;
+  animation: echo-v2-breathe 30s 2s ease-in-out infinite, echo-v2-tones 42s 2s ease-in-out infinite;
+}
+.splash .splash__image, .splash[data-phase="leaving"] .splash__image {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 56% 45%;
+  filter: none; animation: none; will-change: auto;
+}
+.splash .splash__ripples, .splash .splash__light, .splash .splash__shadow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.splash .splash__ripples { display: none; }
 .splash .splash__light {
-  background: radial-gradient(ellipse at 10% 47%, #ffcd863e 0%, #ffc9861b 32%, transparent 67%);
-  mix-blend-mode: screen;
-  opacity: .10;
-  animation: echo-v2-sun 42s 2s ease-in-out infinite;
+  background: radial-gradient(ellipse at 10% 47%, #ffcb82a0 0%, #ffbf6352 21%, #ffd79b20 39%, transparent 63%);
+  mix-blend-mode: screen; opacity: 0; animation: echo-v2-sun 42s 2s ease-in-out infinite;
 }
 .splash .splash__shadow {
-  background: radial-gradient(ellipse at 85% 11%, #40557455, transparent 65%),
-    linear-gradient(145deg, transparent 25%, #1d34432a 48%, transparent 73%);
-  opacity: .15;
-  transform: translateX(0);
-  animation: echo-v2-shadow 42s 2s ease-in-out infinite;
+  background: radial-gradient(ellipse at 83% 10%, #355b9073, transparent 72%);
+  mix-blend-mode: multiply; opacity: 0; animation: echo-v2-shadow 42s 2s ease-in-out infinite;
 }
-.splash .splash__shade,
-.splash[data-phase="leaving"] .splash__shade {
-  opacity: 1;
-  background: linear-gradient(180deg, #17212b64 0%, #1a202b5c 14%, #19242c35 27%, transparent 43%, #12171d0d 76%, #14171c40 100%);
-  transition: none;
+.splash .splash__shade, .splash[data-phase="leaving"] .splash__shade {
+  opacity: 0; background: linear-gradient(180deg, #121c29a0, #18213161 24%, #16212a16 40%, transparent 55%);
+  transition: opacity 1.2s ease-in-out;
 }
-.splash .splash__title,
-.splash[data-phase="waiting"] .splash__title,
-.splash[data-phase="title-visible"] .splash__title,
-.splash[data-phase="leaving"] .splash__title {
-  top: max(12%, calc(env(safe-area-inset-top) + 18px));
-  padding: 0 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(8px, 1.7vh, 18px);
-  opacity: 1;
-  transform: none;
-  animation: none;
-  filter: none;
+.splash[data-phase="title-visible"] .splash__shade, .splash[data-phase="leaving"] .splash__shade { opacity: 1; }
+.splash .splash__title, .splash[data-phase="waiting"] .splash__title,
+.splash[data-phase="title-visible"] .splash__title, .splash[data-phase="leaving"] .splash__title {
+  top: max(15%, calc(env(safe-area-inset-top) + 18px)); padding: 0 16px;
+  display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.3vh, 22px);
+  opacity: 0; visibility: hidden; transform: none; animation: none; filter: none;
+  transition: opacity 1.5s cubic-bezier(.2,.72,.25,1);
 }
-.splash .splash__title h1 {
-  font-family: 'Baskerville', 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
-  color: #fff6e9;
-  font-size: clamp(65px, 18vw, 118px);
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: .19em;
-  text-indent: .19em;
-  text-shadow: 0 2px 22px #0e17249c, 0 1px 4px #17202c80;
-  margin: 0;
+.splash[data-phase="title-visible"] .splash__title, .splash[data-phase="leaving"] .splash__title { opacity: 1; visibility: visible; }
+.splash .splash__title h1 { margin: 0; line-height: 0; text-indent: 0; letter-spacing: 0; text-shadow: none; color: #f4ead8; }
+.splash .splash__logotype { display: block; width: min(76vw, max(185px, 39vh), 380px); height: auto; overflow: visible; }
+.splash .splash__author { margin: 0; line-height: 0; text-indent: 0; text-shadow: none; color: #f3eadd; }
+.splash .splash__author-mark { display: block; width: min(72vw, max(190px, 35vh), 335px); height: auto; }
+@media (orientation: landscape) { .splash .splash__title { top: max(13%, calc(env(safe-area-inset-top) + 12px)); gap: clamp(8px, 2vh, 20px); } }
+/* Interface cue: one transparent circular pulse, fixed to the viewport. */
+.splash .splash__tap-hint {
+  display: none; position: absolute; z-index: 4; left: 50%;
+  top: min(84%, calc(100% - env(safe-area-inset-bottom) - 50px));
+  width: clamp(72px, 12vmin, 104px); aspect-ratio: 1;
+  transform: translate(-50%, -50%); pointer-events: none;
 }
-.splash .splash__author {
-  font-family: Georgia, 'Times New Roman', serif;
-  color: #fff5e8;
-  font-size: clamp(13px, 3.5vw, 16px);
-  font-weight: 400;
-  text-align: center;
-  letter-spacing: .075em;
-  line-height: 1.35;
-  text-shadow: 0 1px 5px #101923, 0 1px 18px #101923b3;
-  margin: 0;
+.splash[data-phase="waiting"] .splash__tap-hint:not([hidden]) { display: block; }
+.splash .splash__tap-hint::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 1.5px solid rgba(255, 249, 239, .78);
+  box-shadow: 0 0 5px rgba(18, 21, 24, .24);
+  background: transparent; opacity: 0; transform: scale(.24);
+  animation: echo-tap-pulse 3.8s 1.8s cubic-bezier(.17,.52,.38,1) infinite;
 }
-@media (orientation: landscape) {
-  .splash .splash__title { top: max(10%, calc(env(safe-area-inset-top) + 12px)); }
-  .splash .splash__title h1 { font-size: clamp(44px, 13vh, 112px); }
-  .splash .splash__author { font-size: clamp(11px, 2.1vh, 16px); }
+@keyframes echo-tap-pulse {
+  0% { opacity: 0; transform: scale(.24); }
+  10% { opacity: .73; }
+  57%, 100% { opacity: 0; transform: scale(1); }
 }
-@media (max-height: 480px) and (orientation: landscape) {
-  .splash .splash__title { gap: 4px; }
+.splash[data-motion="paused"] .splash__tap-hint::before { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .splash .splash__tap-hint::before { animation: none; transform: scale(.55); opacity: .55; }
 }
-.splash .splash__tap-hint { display: none !important; }
 .splash .splash__tap-zone { touch-action: manipulation; }
 .splash[data-phase="leaving"] { opacity: 0; pointer-events: none; }
 .splash[data-phase="leaving"] .splash__tap-zone { pointer-events: none; }
-@keyframes echo-v2-breathe {
-  0%, 100% { transform: scale(1.002); }
-  50% { transform: scale(1.035); }
-}
+@keyframes echo-v2-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes echo-v2-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+/* Keep the agreed 42s cycle; make the early change visible in five seconds. */
 @keyframes echo-v2-tones {
-  0%, 100% { filter: brightness(.98) saturate(.93) contrast(.98); }
-  29% { filter: brightness(1.09) saturate(1.07) contrast(1.02) sepia(.055); }
-  52% { filter: brightness(1.025) saturate(.96) contrast(1); }
-  78% { filter: brightness(.89) saturate(.78) contrast(.96) hue-rotate(2deg); }
+  0%,100% { filter: none; }
+  12% { filter: brightness(1.10) saturate(1.14) sepia(.06); }
+  29% { filter: brightness(1.17) saturate(1.20) sepia(.10); }
+  52% { filter: brightness(1.02) saturate(.95); }
+  78% { filter: brightness(.81) saturate(.72) contrast(1.03) hue-rotate(5deg); }
 }
-@keyframes echo-v2-sun {
-  0%, 100% { opacity: .10; }
-  30% { opacity: .87; }
-  56% { opacity: .26; }
-  78% { opacity: .04; }
-}
-@keyframes echo-v2-shadow {
-  0%, 100% { opacity: .15; transform: translateX(0); }
-  30% { opacity: .02; transform: translateX(2%); }
-  78% { opacity: .79; transform: translateX(-3%); }
-}
-.splash[data-motion="paused"] .splash__photo,
-.splash[data-motion="paused"] .splash__light,
-.splash[data-motion="paused"] .splash__shadow { animation-play-state: paused; }
+@keyframes echo-v2-sun { 0%,100% { opacity: 0; } 12% { opacity: .48; } 29% { opacity: .8; } 52% { opacity: .18; } 78% { opacity: 0; } }
+@keyframes echo-v2-shadow { 0%,100% { opacity: 0; } 29% { opacity: 0; } 78% { opacity: .85; } }
+.splash[data-motion="paused"] .splash__scene, .splash[data-motion="paused"] .splash__light, .splash[data-motion="paused"] .splash__shadow { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .splash,
-  .splash .splash__photo,
-  .splash .splash__image,
-  .splash .splash__title,
-  .splash .splash__light,
-  .splash .splash__shadow {
-    animation: none !important;
-    transition: none !important;
-    transform: none;
-  }
+  .splash, .splash .splash__photo, .splash .splash__scene, .splash .splash__image, .splash .splash__title, .splash .splash__light, .splash .splash__shadow, .splash .splash__shade { animation: none !important; transition: none !important; transform: none; }
   .splash .splash__ripples { display: none; }
 }
