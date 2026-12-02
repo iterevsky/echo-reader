@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-editor-20261202T192658Z-c7f9874c",
+  "build": "echo-shell-splash-v2-20261202-r1",
   "files": [
     {
       "file": "index.html",
-      "sha256": "5e9c3e489ecab5aed8cca85a0a96cb8700aa606116d737f99eacfcf9fc2424c0",
-      "bytes": 28084
+      "sha256": "f97a4048f9fb3f0b7c752df2d75d865eabe3883096fd17b667209246c350ecdb",
+      "bytes": 28393
     },
     {
       "file": "manifest.webmanifest",
@@ -57,6 +57,11 @@
       "bytes": 9239
     },
     {
+      "file": "styles/splash-v2.css",
+      "sha256": "5b5ced4dd743d5908557592ea837ccc1dec0e8657dc1b9750f4bf29c84d142da",
+      "bytes": 5347
+    },
+    {
       "file": "styles/contents.css",
       "sha256": "3797235e9c2d643cbd25abfab3dbc66dd77b0e265e690d0718721aa299f5dc35",
       "bytes": 8398
@@ -88,8 +93,13 @@
     },
     {
       "file": "scripts/core/app.js",
-      "sha256": "1fecf8f3188e74f867d1777fde165e442d99c8ea4bea742cf5c71ebd0602c72c",
-      "bytes": 17633
+      "sha256": "0c2d21922ad44effa3505de0a0bc8c090397f39339b4a671d33750108ba1c564",
+      "bytes": 17316
+    },
+    {
+      "file": "scripts/core/splash-v2.js",
+      "sha256": "6304bd96f9935487f31efdf5c7dab1d1f96ebdc855d31dc72e5bb1baf98400f8",
+      "bytes": 6278
     },
     {
       "file": "scripts/core/storage.js",

@@ -1,5 +1,5 @@
 /* ЭХО: Service Worker. BUILD_ID меняется при выпуске обновления оболочки. */
-const BUILD_ID = 'echo-shell-editor-20261202T192658Z-c7f9874c';
+const BUILD_ID = 'echo-shell-splash-v2-20261202-r1';
 const SHELL_CACHE = `echo-shell-${BUILD_ID}-${encodeURIComponent(new URL(self.registration.scope).pathname)}`;
 const META_CACHE = 'echo-meta-v1';
 const BOOTSTRAP_CACHE = 'echo-content-bootstrap-v1';
@@ -19,6 +19,7 @@ const coreFiles = [
   'assets/icons/icon-v6-maskable-192.png',
   'assets/icons/apple-touch-v6.png',
   'styles/base.css',
+  'styles/splash-v2.css',
   'styles/contents.css',
   'styles/reader.css',
   'styles/settings.css',
@@ -26,6 +27,7 @@ const coreFiles = [
   'scripts/screens/info.js',
   'styles/offline.css',
   'scripts/core/app.js',
+  'scripts/core/splash-v2.js',
   'scripts/core/storage.js',
   'scripts/core/navigation.js',
   'scripts/core/anchors.js',

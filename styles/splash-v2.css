@@ -1,0 +1,163 @@
+/* ЭХО · заставка 2.0. Стили ограничены экраном .splash. */
+.splash {
+  background: #191b1d;
+  opacity: 1;
+  transition: opacity 680ms ease-in-out;
+}
+.splash::before {
+  content: '';
+  position: absolute;
+  inset: -32px;
+  background: linear-gradient(90deg, #181b20b8, #25232355 50%, #181b20b8),
+    url('../assets/images/splash-original.png') center 43% / cover no-repeat;
+  filter: blur(26px) saturate(.65) brightness(.67);
+  pointer-events: none;
+}
+.splash .splash__photo,
+.splash[data-phase="leaving"] .splash__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: auto;
+  transform: scale(1.002);
+  transform-origin: 50% 53%;
+  filter: brightness(.98) saturate(.93) contrast(.98);
+  animation: echo-v2-breathe 34s 2s ease-in-out infinite,
+             echo-v2-tones 42s 2s ease-in-out infinite;
+  will-change: auto;
+}
+.splash .splash__image,
+.splash[data-phase="leaving"] .splash__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  filter: none;
+  animation: none;
+  will-change: auto;
+}
+@media (orientation: landscape) {
+  .splash .splash__photo,
+  .splash[data-phase="leaving"] .splash__photo {
+    width: min(100%, 56.28vh);
+    width: min(100%, 56.28svh);
+    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+}
+.splash .splash__ripples,
+.splash .splash__light,
+.splash .splash__shadow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.splash .splash__ripples { display: block; }
+/* Солнце на исходном кадре слева, у горизонта. Свет не пересекает лицо. */
+.splash .splash__light {
+  background: radial-gradient(ellipse at 10% 47%, #ffcd863e 0%, #ffc9861b 32%, transparent 67%);
+  mix-blend-mode: screen;
+  opacity: .10;
+  animation: echo-v2-sun 42s 2s ease-in-out infinite;
+}
+.splash .splash__shadow {
+  background: radial-gradient(ellipse at 85% 11%, #40557455, transparent 65%),
+    linear-gradient(145deg, transparent 25%, #1d34432a 48%, transparent 73%);
+  opacity: .15;
+  transform: translateX(0);
+  animation: echo-v2-shadow 42s 2s ease-in-out infinite;
+}
+.splash .splash__shade,
+.splash[data-phase="leaving"] .splash__shade {
+  opacity: 1;
+  background: linear-gradient(180deg, #17212b64 0%, #1a202b5c 14%, #19242c35 27%, transparent 43%, #12171d0d 76%, #14171c40 100%);
+  transition: none;
+}
+.splash .splash__title,
+.splash[data-phase="waiting"] .splash__title,
+.splash[data-phase="title-visible"] .splash__title,
+.splash[data-phase="leaving"] .splash__title {
+  top: max(12%, calc(env(safe-area-inset-top) + 18px));
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.7vh, 18px);
+  opacity: 1;
+  transform: none;
+  animation: none;
+  filter: none;
+}
+.splash .splash__title h1 {
+  font-family: 'Baskerville', 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  color: #fff6e9;
+  font-size: clamp(65px, 18vw, 118px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: .19em;
+  text-indent: .19em;
+  text-shadow: 0 2px 22px #0e17249c, 0 1px 4px #17202c80;
+  margin: 0;
+}
+.splash .splash__author {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: #fff5e8;
+  font-size: clamp(13px, 3.5vw, 16px);
+  font-weight: 400;
+  text-align: center;
+  letter-spacing: .075em;
+  line-height: 1.35;
+  text-shadow: 0 1px 5px #101923, 0 1px 18px #101923b3;
+  margin: 0;
+}
+@media (orientation: landscape) {
+  .splash .splash__title { top: max(10%, calc(env(safe-area-inset-top) + 12px)); }
+  .splash .splash__title h1 { font-size: clamp(44px, 13vh, 112px); }
+  .splash .splash__author { font-size: clamp(11px, 2.1vh, 16px); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .splash .splash__title { gap: 4px; }
+}
+.splash .splash__tap-hint { display: none !important; }
+.splash .splash__tap-zone { touch-action: manipulation; }
+.splash[data-phase="leaving"] { opacity: 0; pointer-events: none; }
+.splash[data-phase="leaving"] .splash__tap-zone { pointer-events: none; }
+@keyframes echo-v2-breathe {
+  0%, 100% { transform: scale(1.002); }
+  50% { transform: scale(1.035); }
+}
+@keyframes echo-v2-tones {
+  0%, 100% { filter: brightness(.98) saturate(.93) contrast(.98); }
+  29% { filter: brightness(1.09) saturate(1.07) contrast(1.02) sepia(.055); }
+  52% { filter: brightness(1.025) saturate(.96) contrast(1); }
+  78% { filter: brightness(.89) saturate(.78) contrast(.96) hue-rotate(2deg); }
+}
+@keyframes echo-v2-sun {
+  0%, 100% { opacity: .10; }
+  30% { opacity: .87; }
+  56% { opacity: .26; }
+  78% { opacity: .04; }
+}
+@keyframes echo-v2-shadow {
+  0%, 100% { opacity: .15; transform: translateX(0); }
+  30% { opacity: .02; transform: translateX(2%); }
+  78% { opacity: .79; transform: translateX(-3%); }
+}
+.splash[data-motion="paused"] .splash__photo,
+.splash[data-motion="paused"] .splash__light,
+.splash[data-motion="paused"] .splash__shadow { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .splash,
+  .splash .splash__photo,
+  .splash .splash__image,
+  .splash .splash__title,
+  .splash .splash__light,
+  .splash .splash__shadow {
+    animation: none !important;
+    transition: none !important;
+    transform: none;
+  }
+  .splash .splash__ripples { display: none; }
+}

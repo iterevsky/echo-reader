@@ -1,4 +1,5 @@
 import { getState, resetProgress } from './storage.js';
+import { createSplashEffects } from './splash-v2.js';
 import { createNavigation } from './navigation.js';
 import { activatePendingContentVersion, registerServiceWorker, startOfflineManager, editionDownloadInfo, prefetchEditionChapter } from './offline.js';
 import { createContentsScreen } from '../screens/contents.js';
@@ -20,8 +21,8 @@ import { createReaderScreen } from '../screens/reader.js';
     return;
   }
 
+  const splashEffects = createSplashEffects(splash, tapButton);
   let phase = 'waiting';
-  let idleTimers = [];
   let transitionTimer = null;
   let catalogPromise = null;
   let offlineManagerStarted = false;
@@ -203,6 +204,7 @@ import { createReaderScreen } from '../screens/reader.js';
 
   function hideSplashImmediately() {
     clearTimers();
+    splashEffects.stop();
     splash.hidden = true;
     splash.inert = true;
   }
@@ -219,8 +221,9 @@ import { createReaderScreen } from '../screens/reader.js';
     splash.querySelector('.splash__tap-hint')?.removeAttribute('hidden');
     title.setAttribute('aria-hidden', 'true');
     tapButton.disabled = false;
-    tapButton.setAttribute('aria-label', 'Показать название книги');
+    tapButton.setAttribute('aria-label', 'Открыть книгу ЭХО');
     phase = 'waiting';
+    showTitle();
   }
 
   async function renderRoute(route) {
@@ -318,31 +321,10 @@ import { createReaderScreen } from '../screens/reader.js';
   }
 
   function clearTimers() {
-    idleTimers.forEach(window.clearTimeout);
-    idleTimers = [];
-
     if (transitionTimer !== null) {
       window.clearTimeout(transitionTimer);
       transitionTimer = null;
     }
-  }
-
-  function startIdleSequence() {
-    const levels = [
-      { delay: 4500, level: '1' },
-      { delay: 8500, level: '2' },
-      { delay: 12500, level: '3' }
-    ];
-
-    levels.forEach(({ delay, level }) => {
-      const timer = window.setTimeout(() => {
-        if (phase === 'title-visible') {
-          splash.dataset.idle = level;
-        }
-      }, delay);
-
-      idleTimers.push(timer);
-    });
   }
 
   function showTitle() {
@@ -353,14 +335,14 @@ import { createReaderScreen } from '../screens/reader.js';
     splash.dataset.idle = '0';
 
     title.setAttribute('aria-hidden', 'false');
-    tapButton.setAttribute('aria-label', 'Перейти к следующему экрану');
+    tapButton.setAttribute('aria-label', 'Открыть книгу ЭХО');
+    splashEffects.start();
 
     // Каталог подготавливается заранее, но не задерживает появление заставки.
     ensureCatalog().catch((error) => {
       console.error('ЭХО: не удалось подготовить каталог глав.', error);
     });
 
-    startIdleSequence();
   }
 
   async function leaveSplash() {
@@ -368,6 +350,7 @@ import { createReaderScreen } from '../screens/reader.js';
     const epoch = ++navigationEpoch;
     openingChapter = true;
     phase = 'preparing-destination';
+    splashEffects.depart();
     splash.querySelector('.splash__tap-hint')?.setAttribute('hidden', '');
     clearTimers();
     tapButton.disabled = true;
@@ -398,7 +381,7 @@ import { createReaderScreen } from '../screens/reader.js';
         hideSplashImmediately();
         phase = readerRoot.classList.contains('is-active') ? 'reading' : 'contents';
         applyShellUpdateIfSafe();
-      }, 1850);
+      }, splashEffects.reducedMotion() ? 0 : 720);
     } catch (error) {
       if (epoch !== navigationEpoch) return;
       returnToSplash();
@@ -409,14 +392,8 @@ import { createReaderScreen } from '../screens/reader.js';
   }
 
   function handleSplashTap() {
-    if (phase === 'waiting') {
-      showTitle();
-      return;
-    }
-
-    if (phase === 'title-visible') {
-      leaveSplash();
-    }
+    if (phase === 'waiting') showTitle();
+    if (phase === 'title-visible') leaveSplash();
   }
 
   tapButton.addEventListener('click', handleSplashTap);
@@ -430,6 +407,8 @@ import { createReaderScreen } from '../screens/reader.js';
   } else if (shellResume?.screen === 'contents') {
     navigation.replace('contents');
     renderRoute({ screen: 'contents' }).catch(showNavigationError);
+  } else {
+    showTitle();
   }
   checkShellUpdate(true);
 
