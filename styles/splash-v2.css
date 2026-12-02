@@ -54,29 +54,31 @@
 .splash .splash__author { margin: 0; line-height: 0; text-indent: 0; text-shadow: none; color: #f3eadd; }
 .splash .splash__author-mark { display: block; width: min(72vw, max(190px, 35vh), 335px); height: auto; }
 @media (orientation: landscape) { .splash .splash__title { top: max(13%, calc(env(safe-area-inset-top) + 12px)); gap: clamp(8px, 2vh, 20px); } }
-/* Interface cue: one transparent circular pulse, fixed to the viewport. */
+/* Interface cue: a thin, unfilled, perfectly round tap indicator. */
 .splash .splash__tap-hint {
   display: none; position: absolute; z-index: 4; left: 50%;
   top: min(84%, calc(100% - env(safe-area-inset-bottom) - 50px));
-  width: clamp(72px, 12vmin, 104px); aspect-ratio: 1;
+  width: 68px; height: 68px;
   transform: translate(-50%, -50%); pointer-events: none;
+  background: transparent;
 }
 .splash[data-phase="waiting"] .splash__tap-hint:not([hidden]) { display: block; }
 .splash .splash__tap-hint::before {
-  content: ''; position: absolute; inset: 0; border-radius: 50%;
-  border: 1.5px solid rgba(255, 249, 239, .78);
-  box-shadow: 0 0 5px rgba(18, 21, 24, .24);
-  background: transparent; opacity: 0; transform: scale(.24);
-  animation: echo-tap-pulse 3.8s 1.8s cubic-bezier(.17,.52,.38,1) infinite;
+  content: ''; position: absolute; inset: 0; box-sizing: border-box;
+  border: 1.5px solid rgba(255, 249, 239, .50);
+  border-radius: 50%; background: transparent; box-shadow: none;
+  opacity: 0; transform: scale(.82);
+  animation: echo-tap-pulse 2.6s ease-out infinite;
 }
 @keyframes echo-tap-pulse {
-  0% { opacity: 0; transform: scale(.24); }
-  10% { opacity: .73; }
-  57%, 100% { opacity: 0; transform: scale(1); }
+  0% { opacity: 0; transform: scale(.82); }
+  18% { opacity: 1; }
+  65% { opacity: .45; transform: scale(1.22); }
+  100% { opacity: 0; transform: scale(1.38); }
 }
 .splash[data-motion="paused"] .splash__tap-hint::before { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .splash .splash__tap-hint::before { animation: none; transform: scale(.55); opacity: .55; }
+  .splash .splash__tap-hint::before { animation: none; transform: scale(1); opacity: .8; }
 }
 .splash .splash__tap-zone { touch-action: manipulation; }
 .splash[data-phase="leaving"] { opacity: 0; pointer-events: none; }

@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-splash-v2-20261203-r2-tap-147964621bd2",
+  "build": "echo-shell-splash-ring-6f57915588bf2b24",
   "files": [
     {
       "file": "index.html",
-      "sha256": "83bd773fd8192f1ea60bf7f2dbd72f6ce3b99e999231381a7c6c2afdc840487a",
-      "bytes": 46974
+      "sha256": "237214bd1124e029d49e59f61edbf9a0d0f6a60646bba3fb714413b31eba73af",
+      "bytes": 46964
     },
     {
       "file": "manifest.webmanifest",
@@ -58,8 +58,8 @@
     },
     {
       "file": "styles/splash-v2.css",
-      "sha256": "568d951b9eaf43316eb367b2d75e3e177cd39de24eb8d9ce9e36c50692aa264c",
-      "bytes": 6449
+      "sha256": "80e819dd71200075f055696a5f99b5da276362f4d0647ae89a9a0495533eacad",
+      "bytes": 6461
     },
     {
       "file": "styles/contents.css",
