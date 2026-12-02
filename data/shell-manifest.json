@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-splash-v2-20261202-r1",
+  "build": "echo-shell-editor-20261202T205435Z-7b8c3bda",
   "files": [
     {
       "file": "index.html",
-      "sha256": "f97a4048f9fb3f0b7c752df2d75d865eabe3883096fd17b667209246c350ecdb",
-      "bytes": 28393
+      "sha256": "fe7ac338e1417399e8e0e135fb029adb2dda92d8b87276f91e51e2856eac3a84",
+      "bytes": 28404
     },
     {
       "file": "manifest.webmanifest",
@@ -168,8 +168,8 @@
     },
     {
       "file": "data/chapters-manifest.json",
-      "sha256": "a709b934fe6fd5c32065857c4adf07b7f19de0431b16dcd710fd535eeef98a1f",
-      "bytes": 37300
+      "sha256": "51ce4b1c959c52b7db8fd4e2937c07fb40bd7731ca7957a74e1b4ef74f539676",
+      "bytes": 37537
     },
     {
       "file": "assets/images/splash-original.png",
