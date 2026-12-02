@@ -602,6 +602,13 @@
       "title": "Это была рабочая суббота",
       "file": "data/chapters/086.html",
       "artwork": "data/artwork/086.json"
+    },
+    {
+      "id": "chapter-087",
+      "number": 87,
+      "title": "Забавно, но пока мы шли к причалам",
+      "file": "data/chapters/087.html",
+      "artwork": "data/artwork/087.json"
     }
   ]
 }
