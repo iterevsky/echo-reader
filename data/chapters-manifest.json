@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "contentVersion": "36808b61a6ab004120c3",
+  "contentVersion": "48016a869b5ab28b0d55",
   "catalogSha256": "474c1365ef56ebf971d67f1c3036459f438fe469ef5af659b311237929f50311",
   "chapterCount": 87,
-  "totalBytes": 1136465,
+  "totalBytes": 1137475,
   "chapters": [
     {
       "id": "chapter-001",
       "number": 1,
       "file": "data/chapters/001.html",
-      "sha256": "47a5f9001160f1bc39bf4bdbdd00ef210cbf70695abde6d6d60351ba14c0051f",
-      "bytes": 10946
+      "sha256": "e9ee536e0e09ede55e614a1151e92432abea4e3a06736f3fff623c96b19b8217",
+      "bytes": 11956
     },
     {
       "id": "chapter-002",
@@ -615,8 +615,16 @@
       "bytes": 17995
     }
   ],
-  "mediaBytes": 585224,
+  "mediaBytes": 3142808,
   "media": [
+    {
+      "file": "assets/illustrations/001-cover-30116f64d8eb.png",
+      "sha256": "30116f64d8eb691d922576613d88689f47601e42793752e72eb5b11695c2eac5",
+      "bytes": 2557520,
+      "chapters": [
+        "chapter-001"
+      ]
+    },
     {
       "file": "assets/illustrations/frontispiece-cool.webp",
       "sha256": "b31557833491a7b6093e11a3b1f206048cbbeeb4c5610e313f7e5ddebf41d7ed",
@@ -637,8 +645,8 @@
     },
     {
       "file": "data/artwork/001.json",
-      "sha256": "835caa729c3bd6196744d58cc3c34e52df250675cd1902d2c68ffe700db82ab6",
-      "bytes": 201,
+      "sha256": "71b1c51d559f4b8b06eb61b48823a0b27cbfc6772911a527bc3a7604316d5bcf",
+      "bytes": 265,
       "chapters": [
         "chapter-001"
       ]
