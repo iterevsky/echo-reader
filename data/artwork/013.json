@@ -8,7 +8,8 @@
       "V04",
       "V05"
     ],
-    "afterReveal": "animate"
+    "afterReveal": "animate",
+    "image": "assets/illustrations/013-cover-ba4d5ba91271.png"
   },
   "scenes": []
 }
