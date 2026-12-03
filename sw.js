@@ -1,5 +1,5 @@
 /* ЭХО: Service Worker. BUILD_ID меняется при выпуске обновления оболочки. */
-const BUILD_ID = 'echo-shell-editor-20261203T093116Z-a69f61e3';
+const BUILD_ID = 'echo-shell-editor-20261203T093156Z-f712117b';
 const SHELL_CACHE = `echo-shell-${BUILD_ID}-${encodeURIComponent(new URL(self.registration.scope).pathname)}`;
 const META_CACHE = 'echo-meta-v1';
 const BOOTSTRAP_CACHE = 'echo-content-bootstrap-v1';

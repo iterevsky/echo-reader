@@ -8,7 +8,8 @@
       "V04",
       "V05"
     ],
-    "afterReveal": "animate"
+    "afterReveal": "animate",
+    "image": "assets/illustrations/007-cover-ab38de7aa401.png"
   },
   "scenes": []
 }

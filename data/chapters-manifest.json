@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "contentVersion": "d40569725468d8f29890",
+  "contentVersion": "3ae08449655dfddc3d54",
   "catalogSha256": "474c1365ef56ebf971d67f1c3036459f438fe469ef5af659b311237929f50311",
   "chapterCount": 87,
-  "totalBytes": 1139304,
+  "totalBytes": 1139992,
   "chapters": [
     {
       "id": "chapter-001",
@@ -51,8 +51,8 @@
       "id": "chapter-007",
       "number": 7,
       "file": "data/chapters/007.html",
-      "sha256": "6716ef3cbce8dbf0b725435db42105ca8f06b3c6fa8bacb0ffcafe15f867525d",
-      "bytes": 5218
+      "sha256": "a7eee7bcd034ea46e63810a07472fcd660682f27c276374a6a9e78eb284f0520",
+      "bytes": 5906
     },
     {
       "id": "chapter-008",
@@ -615,7 +615,7 @@
       "bytes": 17995
     }
   ],
-  "mediaBytes": 16142899,
+  "mediaBytes": 18242842,
   "media": [
     {
       "file": "assets/illustrations/001-cover-30116f64d8eb.png",
@@ -663,6 +663,14 @@
       "bytes": 2412702,
       "chapters": [
         "chapter-006"
+      ]
+    },
+    {
+      "file": "assets/illustrations/007-cover-ab38de7aa401.png",
+      "sha256": "ab38de7aa4013502611a36a96925b911604a2bb3367237c075a733341d4692b6",
+      "bytes": 2099879,
+      "chapters": [
+        "chapter-007"
       ]
     },
     {
@@ -733,8 +741,8 @@
     },
     {
       "file": "data/artwork/007.json",
-      "sha256": "bac13d0a5b15d654d3121af7bc58e832ff666751b1f0cfc98019deab79cdaba9",
-      "bytes": 198,
+      "sha256": "045fed25b359dc6d0f040d5defa8ef0a106837bc4f343e757b73db56e155ee18",
+      "bytes": 262,
       "chapters": [
         "chapter-007"
       ]
