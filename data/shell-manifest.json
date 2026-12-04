@@ -1,9 +1,9 @@
 {
-  "build": "echo-shell-editor-20261204T105644Z-fef0c445",
+  "build": "echo-shell-editor-20261204T105711Z-81bf60f2",
   "files": [
     {
       "file": "index.html",
-      "sha256": "a50e02398951c666a3efac039f7485ea3d98827510c74e1f1ecf731967c6b248",
+      "sha256": "801ea0b021fefde96b873ead6ed22ca498d18e78027653bbb82fe1e212aaaaec",
       "bytes": 46968
     },
     {
@@ -168,8 +168,8 @@
     },
     {
       "file": "data/chapters-manifest.json",
-      "sha256": "d31c4f200511e02f8065ca9ddd904878494216f5fcc4a1bbd9f6f9009ed275a4",
-      "bytes": 40843
+      "sha256": "2a3d817901fc9adf54665d6fe056d487e3b5c4193f6c9a572b2febe1bf0e6356",
+      "bytes": 41079
     },
     {
       "file": "assets/images/splash-original.png",
