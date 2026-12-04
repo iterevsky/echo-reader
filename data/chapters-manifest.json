@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "contentVersion": "c5cf85980554866001f3",
+  "contentVersion": "1aefeab334fffd6ce695",
   "catalogSha256": "474c1365ef56ebf971d67f1c3036459f438fe469ef5af659b311237929f50311",
   "chapterCount": 87,
-  "totalBytes": 1149381,
+  "totalBytes": 1150642,
   "chapters": [
     {
       "id": "chapter-001",
@@ -142,8 +142,8 @@
       "id": "chapter-020",
       "number": 20,
       "file": "data/chapters/020.html",
-      "sha256": "0ae6a931e39a1b5a6e60c24d5c504dcb1fa019ea4ac41a64fe5fae9699ef7577",
-      "bytes": 9998
+      "sha256": "ee52e47a15166d45331e348a4c862fe0f52c0015ac473c2d446d0afdf52d0539",
+      "bytes": 11259
     },
     {
       "id": "chapter-021",
@@ -615,7 +615,7 @@
       "bytes": 17995
     }
   ],
-  "mediaBytes": 48034752,
+  "mediaBytes": 50895980,
   "media": [
     {
       "file": "assets/illustrations/001-cover-30116f64d8eb.png",
@@ -767,6 +767,14 @@
       "bytes": 2295064,
       "chapters": [
         "chapter-019"
+      ]
+    },
+    {
+      "file": "assets/illustrations/020-cover-8761f021035a.png",
+      "sha256": "8761f021035adef3fcd1115469915ceeb0e7a6603f0c1318ea79ee04261147b5",
+      "bytes": 2861164,
+      "chapters": [
+        "chapter-020"
       ]
     },
     {
@@ -941,8 +949,8 @@
     },
     {
       "file": "data/artwork/020.json",
-      "sha256": "d146f8b3af2d0a93a7129505420f28fa70ffc79c6a9f19dda830f5a51e0ed7cc",
-      "bytes": 198,
+      "sha256": "559fe041ef38e995641ba6b97890f34279744da7a63db2ca570130332b5e57ab",
+      "bytes": 262,
       "chapters": [
         "chapter-020"
       ]
