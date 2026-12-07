@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "/echo-reader/",
   "name": "ЭХО",
   "short_name": "ЭХО",
   "description": "Книжное издание «ЭХО»",
   "start_url": "./",
-  "scope": "./",
+  "scope": "/echo-reader/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#11100f",

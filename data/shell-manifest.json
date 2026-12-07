@@ -1,15 +1,15 @@
 {
-  "build": "echo-shell-editor-20261204T105802Z-3f335839",
+  "build": "echo-shell-editor-20261207T000000Z-a81f10c2",
   "files": [
     {
       "file": "index.html",
-      "sha256": "2491e4f04791182a09a136cd20bbd35db544659b45153b2931abc837f16f72e3",
+      "sha256": "0daf51b99cf23237d4a7d8ac052bac833ecae000ff437a651ce8a2d0354e6bdc",
       "bytes": 46968
     },
     {
       "file": "manifest.webmanifest",
-      "sha256": "4ac296f376a63736bb450fbc364c086874c7277721af133de7a18ff42a7a5d54",
-      "bytes": 884
+      "sha256": "8fa3968b0c5d0b522d307fd35d67c3f27baf14374789b0d6d3f272e4f2127f3c",
+      "bytes": 906
     },
     {
       "file": "styles/install.css",

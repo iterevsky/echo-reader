@@ -1,5 +1,5 @@
 /* ЭХО: Service Worker. BUILD_ID меняется при выпуске обновления оболочки. */
-const BUILD_ID = 'echo-shell-editor-20261204T105802Z-3f335839';
+const BUILD_ID = 'echo-shell-editor-20261207T000000Z-a81f10c2';
 const SHELL_CACHE = `echo-shell-${BUILD_ID}-${encodeURIComponent(new URL(self.registration.scope).pathname)}`;
 const META_CACHE = 'echo-meta-v1';
 const BOOTSTRAP_CACHE = 'echo-content-bootstrap-v1';
@@ -66,16 +66,51 @@ async function getActiveContentCache() {
   }
 }
 
+// Validate the manifest against the current build and exact shell inventory.
+function validShellManifest(manifest) {
+  return manifest?.build === BUILD_ID && Array.isArray(manifest.files) &&
+    manifest.files.length === coreFiles.length &&
+    new Set(manifest.files.map(x => x.file)).size === coreFiles.length &&
+    coreFiles.every(p => manifest.files.some(x => x.file === p &&
+      /^[a-f0-9]{64}$/.test(x.sha256) && Number.isSafeInteger(x.bytes) && x.bytes > 0));
+}
+let manifestRequest;
+async function getShellManifest(cache) {
+  const key = url('data/shell-manifest.json');
+  try {
+    const saved = await cache.match(key);
+    const manifest = saved && await saved.json();
+    if (validShellManifest(manifest)) return manifest;
+  } catch {}
+  // Missing or corrupted cache metadata is recoverable online.
+  if (!manifestRequest) manifestRequest = (async () => {
+    const response = await fetch(new Request(key, {cache:'no-store'}));
+    if (!response.ok) throw Error('Shell manifest unavailable');
+    const manifest = await response.clone().json();
+    if (!validShellManifest(manifest)) throw Error('Shell manifest mismatch');
+    await cache.put(key, response).catch(() => {});
+    return manifest;
+  })().finally(() => { manifestRequest = null; });
+  return manifestRequest;
+}
 async function getShellResponse(request) {
-  const cache = await caches.open(SHELL_CACHE);
   const relativePath = new URL(request.url).pathname.slice(new URL(scopeUrl).pathname.length);
   if (!coreFiles.includes(relativePath)) return null;
-  let manifest;try{manifest=await (await cache.match(url('data/shell-manifest.json')))?.json();}catch{return new Response('Манифест оболочки повреждён.',{status:503});}
-  const item = manifest?.files?.find(x=>x.file===relativePath);
-  if(!item) return new Response('Оболочка не прошла проверку.',{status:503});
-  const saved = await cache.match(url(relativePath));
-  if(await isVerifiedChapter(saved,item))return saved;
-  try{const fresh=await fetch(new Request(url(relativePath),{cache:'no-store'}));if(!fresh.ok||!await isVerifiedChapter(fresh,item))throw Error('checksum');await cache.put(url(relativePath),fresh.clone()).catch(()=>{});return fresh;}catch{return new Response('Файл приложения повреждён или недоступен.',{status:503});}
+  try {
+    const cache = await caches.open(SHELL_CACHE);
+    const manifest = await getShellManifest(cache);
+    const item = manifest.files.find(x => x.file === relativePath);
+    const saved = await cache.match(url(relativePath));
+    if (await isVerifiedChapter(saved,item)) return saved;
+    const fresh = await fetch(new Request(url(relativePath),{cache:'no-store'}));
+    if (!fresh.ok || !await isVerifiedChapter(fresh,item)) throw Error('checksum');
+    await cache.put(url(relativePath),fresh.clone()).catch(()=>{});
+    return fresh;
+  } catch {
+    return new Response('Не удалось восстановить оболочку ЭХО. Подключитесь к интернету и повторите попытку. Данные чтения не удалены.', {
+      status:503, headers:{'Content-Type':'text/plain; charset=utf-8'}
+    });
+  }
 }
 
 async function getExpectedChapter(request, activeCache) {
@@ -187,7 +222,7 @@ self.addEventListener('install', (event) => {
     if(!manifestResponse.ok)throw Error('Shell manifest unavailable');
     const manifestBytes=await manifestResponse.arrayBuffer();
     const manifest=JSON.parse(new TextDecoder().decode(manifestBytes));
-    if(manifest.build!==BUILD_ID||!Array.isArray(manifest.files)||manifest.files.length!==coreFiles.length||new Set(manifest.files.map(x=>x.file)).size!==coreFiles.length||coreFiles.some(p=>!manifest.files.some(x=>x.file===p&&/^[a-f0-9]{64}$/.test(x.sha256)&&Number.isSafeInteger(x.bytes)&&x.bytes>0)))throw Error('Shell manifest mismatch');
+    if(!validShellManifest(manifest))throw Error('Shell manifest mismatch');
     // A deployment can be partially propagated by the CDN. Reject the
     // entire install if even one file belongs to a different build.
     let next=0;
