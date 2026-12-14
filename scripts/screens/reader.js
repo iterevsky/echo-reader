@@ -305,6 +305,19 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
       markChapterRead(currentChapter.id);
       onCurrentChapterChanged?.(currentChapter);
     }
+    updateArchiveCueClearance();
+  }
+
+  function updateArchiveCueClearance() {
+    if (currentChapter?.id !== 'chapter-079') return;
+    const cue=root.querySelector('[data-archive-cue]');
+    const last=textContainer.lastElementChild;
+    const viewport=scrollArea.getBoundingClientRect();
+    const rects=last ? Array.from(last.getClientRects()).filter(rect=>rect.right>viewport.left && rect.left<viewport.right) : [];
+    // Never put the downloadable extra over the chapter's final words.
+    const fits=Boolean(cue && !cue.hidden && rects.length && (!paged() || pager.atEnd()) &&
+      Math.max(...rects.map(rect=>rect.bottom)) <= cue.getBoundingClientRect().top - 32);
+    root.classList.toggle('archive-at-chapter-end',fits);
   }
 
   function updateNavigationButtons() {
@@ -494,6 +507,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if (saveTimer !== null) { window.clearTimeout(saveTimer); saveTimer = null; }
     currentIndex = index;
     currentChapter = chapter;
+    root.classList.remove('archive-at-chapter-end');
     lastKnownAnchor = targetAnchor;
     showResumeCover=Boolean(mayRestore && targetAnchor && !targetAnchor.atStart && targetAnchor.artworkId!=='cover' && getState().readerSettings.reopen==='cover' && getState().readerSettings.edition!=='classic' && (getState().readerSettings.edition!=='custom'||getState().readerSettings.illustrations));
     updateNavigationButtons();
@@ -733,7 +747,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if (!settingsOpen && event.target.closest('.reader-toolbar,.reader-footer')) showControls();
   });
   document.addEventListener('keydown', (event) => {
-    if (!root.classList.contains('is-active') || consent?.open || resumeDialog?.open) return;
+    if (!root.classList.contains('is-active') || consent?.open || resumeDialog?.open || document.querySelector('[data-archive-dialog][open]')) return;
     if (!settingsOpen && event.target === scrollArea && !event.altKey && !event.ctrlKey && !event.metaKey) {
       if (paged() && ['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(event.key)) {
         event.preventDefault(); turnPage(['ArrowRight','PageDown'].includes(event.key)?1:-1); return;
@@ -752,6 +766,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
 
   scrollArea.addEventListener('scroll', () => {
     if (contentsSettings || paged() || restoringPosition || !root.classList.contains('is-active')) return;
+    if (currentChapter?.id==='chapter-079' && root.classList.contains('archive-at-chapter-end')) updateArchiveCueClearance();
     if (!settingsOpen && root.classList.contains('controls-visible') && !document.activeElement?.closest('.reader-toolbar,.reader-footer')) hideControls();
     if (saveTimer !== null) window.clearTimeout(saveTimer);
 
@@ -865,6 +880,12 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     closeSettings,
     showContentsSettings,
     isContentsSettings: () => contentsSettings,
+    setArchiveOpen: open => {
+      if (!root.classList.contains('is-active')) return;
+      clearTimeout(consentTimer);
+      artistic.setPaused(open);
+      if (!open) maybeConsent();
+    },
     discardProgress: () => {hide();currentChapter=null;currentIndex=-1;lastKnownAnchor=null;updateNavigationButtons();},
     getCurrentChapter: () => currentChapter
   };

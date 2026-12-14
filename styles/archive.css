@@ -1,0 +1,43 @@
+.echo-archive {
+  box-sizing: border-box; width: min(680px, calc(100% - 26px)); max-width: none;
+  max-height: min(88vh, 810px); max-height: min(88dvh, 810px);
+  overflow: auto; padding: clamp(16px, 4vw, 30px); border-radius: 16px;
+  background: var(--color-background, #161616); color: var(--color-text, #e9e4d9);
+  border: 1px solid currentColor; overscroll-behavior: contain;
+}
+.echo-archive::backdrop {background: rgb(0 0 0 / .68);}
+.echo-archive [hidden], .reader-footer .archive-cue[hidden] { display:none !important; }
+.echo-archive__bar {display:flex; align-items:center; gap:12px; justify-content:space-between;}
+.echo-archive__bar h2 {margin:0; font-size:clamp(20px, 5vw, 31px);}
+.echo-archive__card h3 {margin-block:18px 4px;}
+.echo-archive__card p {margin-block:6px 12px;}
+.echo-archive button {
+  padding:8px 12px; min-height:42px; cursor:pointer; border:1px solid currentColor;
+  border-radius:9px; background:transparent; color:inherit; font:inherit;
+}
+.echo-archive img, .echo-archive video {display:block; width:100%; height:auto; aspect-ratio:8 / 5; border-radius:10px; background:#171717;}
+.echo-archive [data-archive-play] {margin-top:12px;}
+.echo-archive [data-archive-message]:empty {display:none;}
+.reader-footer .archive-cue {font-size:clamp(11px, 2.75vw, 13px); padding-inline:7px; white-space:normal;}
+@media (max-width: 620px) {
+  .reader-footer.reader-footer--archive {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px;}
+  .reader-footer.reader-footer--archive button {min-width:0;}
+  .reader-footer.reader-footer--archive .archive-cue {
+    order:-1; grid-column:1 / -1; justify-self:center; min-height:32px; padding-block:3px;
+  }
+}
+
+
+/* The post-chapter cue must remain discoverable with reading controls hidden.
+   Leave all other controls, layouts and chapter content alone. */
+.reader-screen.is-active.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive {
+  opacity:1; visibility:visible; pointer-events:none; transform:none;
+  background:none; transition:none;
+}
+.reader-screen.is-active.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive > :not(.archive-cue) {
+  visibility:hidden; pointer-events:none;
+}
+.reader-screen.is-active.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive > .archive-cue {
+  visibility:visible; pointer-events:auto; min-height:42px;
+  background:var(--color-background); color:var(--color-text);
+}

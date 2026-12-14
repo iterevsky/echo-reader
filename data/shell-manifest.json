@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-editor-20261207T000000Z-a81f10c2",
+  "build": "echo-shell-archive-moryatnik-v1",
   "files": [
     {
       "file": "index.html",
-      "sha256": "0daf51b99cf23237d4a7d8ac052bac833ecae000ff437a651ce8a2d0354e6bdc",
-      "bytes": 46968
+      "sha256": "748bbe9147e6c06ee9fa28a4038e6beca5a52aeb8b4f6b39265b1e1d79c3f1d3",
+      "bytes": 48324
     },
     {
       "file": "manifest.webmanifest",
@@ -87,14 +87,29 @@
       "bytes": 4068
     },
     {
+      "file": "scripts/screens/archive.js",
+      "sha256": "d137bf2d5e8723e9236d1637acb6b85a06643fda9c21141c3d83fa96a5263a70",
+      "bytes": 3343
+    },
+    {
+      "file": "styles/archive.css",
+      "sha256": "db9d6ac374db493875d17ea169ede06261b948b699f097abcb5a6af7f37fadb9",
+      "bytes": 2507
+    },
+    {
+      "file": "assets/illustrations/moryatnik-poster.webp",
+      "sha256": "df9acd813ccc9db6a41682946c4577943081f1be04b8bf59f437136e7f7c0533",
+      "bytes": 36512
+    },
+    {
       "file": "styles/offline.css",
       "sha256": "48806f78acd36dcd81fa7982515130e355fcbfb2fb6bb3333221de00e90e0f51",
       "bytes": 530
     },
     {
       "file": "scripts/core/app.js",
-      "sha256": "afb269f8fa766ccc44fd1407b204897bd6dabe64411352729d4b0a5f3ce00f11",
-      "bytes": 16794
+      "sha256": "ba492782fa6682b7a50747d2b72a80a9ae45799bc5fcbd75526bf9d970c3a910",
+      "bytes": 17942
     },
     {
       "file": "scripts/core/splash-v2.js",
@@ -108,8 +123,8 @@
     },
     {
       "file": "scripts/core/navigation.js",
-      "sha256": "f296ccd3ad4599412019ba5f6769554c6be39d6ccb778aa9ff6b401fe2929069",
-      "bytes": 1487
+      "sha256": "cd748152f77a97d50ccdd304dd4a52d159fe6dc384f118306a2d51d33aef913c",
+      "bytes": 1498
     },
     {
       "file": "scripts/core/anchors.js",
@@ -158,8 +173,8 @@
     },
     {
       "file": "scripts/screens/reader.js",
-      "sha256": "094e67471b32775f4559234e7b23f85cf6a3189dc7d8c84b8e8113560bdc69c5",
-      "bytes": 37418
+      "sha256": "0031818a071db6fdb45f30b64df417e2a2db28f26e46851f313e534d5e41c93f",
+      "bytes": 38580
     },
     {
       "file": "data/chapters.json",

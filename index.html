@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="echo-build" content="echo-shell-editor-20261207T000000Z-a81f10c2">
+  <meta name="echo-build" content="echo-shell-archive-moryatnik-v1">
   <meta name="theme-color" content="#111111">
   <meta name="description" content="ЭХО. Интерактивное книжное издание.">
   <link rel="manifest" href="./manifest.webmanifest?v=6">
@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="./styles/offline.css">
   <link rel="stylesheet" href="./styles/settings.css">
   <link rel="stylesheet" href="./styles/info.css">
+  <link rel="stylesheet" href="./styles/archive.css">
   <link rel="stylesheet" href="./styles/splash-v2.css">
 
   <script type="module" src="./scripts/core/app.js"></script>
@@ -87,6 +88,7 @@
             <details class="edition-menu" data-edition-menu>
               <summary>Об издании</summary>
               <nav aria-label="Об издании">
+                <button type="button" data-archive-open>Архив ЭХО</button>
                 <button type="button" data-info-open="about">О произведении</button>
                 <button type="button" data-info-open="author">От автора</button>
                 <button type="button" data-info-open="feedback">Обратная связь</button>
@@ -112,7 +114,7 @@
         <div class="contents-scroll" id="contents-scroll" tabindex="0">
           <div class="contents-loading" data-contents-loading>Загружаем содержание…</div>
           <ol class="chapter-list" id="chapter-list"></ol>
-          <footer class="edition-footer"><nav aria-label="Сведения и связь"><button type="button" data-info-open="about">О произведении</button>
+          <footer class="edition-footer"><nav aria-label="Сведения и связь"><button type="button" data-archive-open>Архив ЭХО</button><button type="button" data-info-open="about">О произведении</button>
             <button type="button" data-info-open="author">От автора</button>
             <button type="button" data-info-open="feedback">Обратная связь</button></nav><p class="edition-version">Версия приложения: 18 · <time datetime="2026-12-02">02.12.2026</time></p></footer>
           <p class="offline-status" data-offline-status role="status" aria-live="polite" hidden></p>
@@ -201,6 +203,7 @@
 
       <footer class="reader-footer">
         <button type="button" data-reader-previous disabled>Предыдущая</button>
+        <button type="button" class="archive-cue" data-archive-open data-archive-cue hidden>В архиве: Морятник</button>
         <button type="button" data-reader-next disabled>Следующая</button>
       </footer>
 
@@ -321,5 +324,17 @@
     <p data-install-help></p>
     <form method="dialog"><button type="submit">Понятно</button></form>
   </dialog>
+<dialog class="echo-archive" data-archive-dialog aria-labelledby="echo-archive-title">
+  <div class="echo-archive__bar"><h2 id="echo-archive-title" tabindex="-1">Архив ЭХО</h2><button type="button" data-archive-close>Закрыть</button></div>
+  <p data-archive-empty>Материалы открываются по мере чтения.</p>
+  <section class="echo-archive__card" data-archive-card hidden aria-labelledby="echo-moryatnik-title">
+    <h3 id="echo-moryatnik-title">Морятник</h3>
+    <p>Кинематографический этюд · 1 минута · без звука</p>
+    <img data-archive-poster width="832" height="520" alt="Круглые окна коридора Морятника">
+    <button type="button" data-archive-play>Смотреть</button>
+    <video controls playsinline preload="none" data-archive-video hidden aria-label="Морятник, этюд без звука"></video>
+    <p data-archive-message role="status" aria-live="polite"></p>
+  </section>
+</dialog>
 </body>
 </html>

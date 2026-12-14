@@ -1,5 +1,5 @@
 /* ЭХО: Service Worker. BUILD_ID меняется при выпуске обновления оболочки. */
-const BUILD_ID = 'echo-shell-editor-20261207T000000Z-a81f10c2';
+const BUILD_ID = 'echo-shell-archive-moryatnik-v1';
 const SHELL_CACHE = `echo-shell-${BUILD_ID}-${encodeURIComponent(new URL(self.registration.scope).pathname)}`;
 const META_CACHE = 'echo-meta-v1';
 const BOOTSTRAP_CACHE = 'echo-content-bootstrap-v1';
@@ -25,6 +25,9 @@ const coreFiles = [
   'styles/settings.css',
   'styles/info.css',
   'scripts/screens/info.js',
+  'scripts/screens/archive.js',
+  'styles/archive.css',
+  'assets/illustrations/moryatnik-poster.webp',
   'styles/offline.css',
   'scripts/core/app.js',
   'scripts/core/splash-v2.js',

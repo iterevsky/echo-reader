@@ -4,6 +4,7 @@ import { createNavigation } from './navigation.js';
 import { activatePendingContentVersion, registerServiceWorker, startOfflineManager, editionDownloadInfo, prefetchEditionChapter } from './offline.js';
 import { createContentsScreen } from '../screens/contents.js';
 import { createInfoScreen, isInfoRoute } from '../screens/info.js';
+import { createArchive } from '../screens/archive.js';
 import { createReaderScreen } from '../screens/reader.js';
 
 (() => {
@@ -23,6 +24,7 @@ import { createReaderScreen } from '../screens/reader.js';
 
   const splashEffects = createSplashEffects(splash, tapButton);
   let phase = 'waiting';
+  let archive;
   let transitionTimer = null;
   let catalogPromise = null;
   let offlineManagerStarted = false;
@@ -49,7 +51,7 @@ import { createReaderScreen } from '../screens/reader.js';
 
   function applyShellUpdateIfSafe() {
     if (!pendingShellBuild || shellReloading || openingChapter || document.visibilityState !== 'visible') return;
-    if (readerRoot.classList.contains('is-active')) return;
+    if (readerRoot.classList.contains('is-active') || archive?.isOpen()) return;
     const onSplash = !splash.hidden && (phase === 'waiting' || phase === 'title-visible');
     const onContents = splash.hidden && contentsRoot.classList.contains('is-active');
     if (!onSplash && !onContents) return;
@@ -123,6 +125,17 @@ import { createReaderScreen } from '../screens/reader.js';
   }
 
   let reader;
+  archive = createArchive(document.querySelector('[data-archive-dialog]'), {
+    onClose: () => navigation.current()?.screen === 'archive' ? navigation.back() : archive.hide(),
+    cue: readerRoot.querySelector('[data-archive-cue]')
+  });
+  document.querySelectorAll('[data-archive-open]').forEach(button => button.addEventListener('click', () => {
+    if (openingChapter || document.querySelector('dialog[open]') || !['contents','reader'].includes(navigation.current()?.screen)) return;
+    archive.setTrigger(button);
+    contentsRoot.querySelector('[data-edition-menu]')?.removeAttribute('open');
+    navigation.push('archive');
+    renderRoute({screen:'archive'}).catch(showNavigationError);
+  }));
   let resettingProgress=false;
   let infoOpen = false;
   let infoReturnScroll = null;
@@ -183,7 +196,7 @@ import { createReaderScreen } from '../screens/reader.js';
     },
     onResetProgress: () => {
       const fromContents=reader.isContentsSettings();
-      reader.discardProgress();resetProgress();contents.refreshState();
+      reader.discardProgress();resetProgress();contents.refreshState();archive.refreshCue(null);
       contentsRoot.querySelector('#contents-scroll').scrollTop=0;
       if(fromContents)contentsSettingsReturn=true;
       resettingProgress=true;navigation.back();
@@ -196,6 +209,7 @@ import { createReaderScreen } from '../screens/reader.js';
     onDownloadInfo: editionDownloadInfo,
     onDensityChange: density=>contents.setDensity(density),
     onCurrentChapterChanged: chapter => {
+      archive.refreshCue(chapter?.id || null);
       if(chapter)prefetchEditionChapter(chapter.id);
       contents.refreshState();
       if (navigation.current()?.screen === 'reader' && chapter) navigation.replace('reader', chapter.id);
@@ -234,6 +248,9 @@ import { createReaderScreen } from '../screens/reader.js';
       resettingProgress=false;
       if(route.screen!=='contents'){navigation.replace('contents');route={screen:'contents'};}
     }
+    if (route.screen === 'archive') { reader.setArchiveOpen(true);archive.show();return; }
+    const returningFromArchive = archive.isOpen();
+    if (returningFromArchive) {archive.hide();reader.setArchiveOpen(false);}
     const returningFromInfo = infoOpen;
     const returningFromContentsSettings = contentsSettingsReturn || reader.isContentsSettings();
     if(route.screen!=='contents-settings') contentsSettingsReturn=false;
@@ -265,7 +282,7 @@ import { createReaderScreen } from '../screens/reader.js';
         contentsSettingsReturn=true;reader.showContentsSettings();phase='contents-settings';return;
       }
       if (route.screen === 'contents') {
-        contents.show({ preserveScroll: returningFromInfo || returningFromContentsSettings });
+        contents.show({ preserveScroll: returningFromInfo || returningFromContentsSettings || returningFromArchive });
         if(returningFromContentsSettings)contentsSettingsButton.focus({preventScroll:true});
         if (returningFromInfo) {
           if (infoReturnScroll !== null) contentsRoot.querySelector('#contents-scroll').scrollTop = infoReturnScroll;
@@ -281,6 +298,7 @@ import { createReaderScreen } from '../screens/reader.js';
       if (!opened || epoch !== navigationEpoch) return;
       contents.hide();
       reader.show();
+      archive.refreshCue(selected.id);
       phase = 'reading';
       if (route.screen === 'settings') reader.openSettings();
     } catch (error) {
