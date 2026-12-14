@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-archive-moryatnik-v2",
+  "build": "echo-shell-archive-moryatnik-v3",
   "files": [
     {
       "file": "index.html",
-      "sha256": "295101afc67e7c78a2149131a8fa5c3050885681b7a4c59d448c536413c69009",
-      "bytes": 48325
+      "sha256": "3dabc9008d2b0a6345f59d515e84fe641865b65210688e05d808c031ec7d81d4",
+      "bytes": 50523
     },
     {
       "file": "manifest.webmanifest",
@@ -88,18 +88,18 @@
     },
     {
       "file": "scripts/screens/archive.js",
-      "sha256": "a1180de51b1fa32fe0f02007558cd43211a34ddfb149e079f29f29e88cd60398",
-      "bytes": 3343
+      "sha256": "3d0e62941a33a13543e4c6f7dbe45b097a5670974d35cfbdb527d26967a4b9b5",
+      "bytes": 11564
     },
     {
       "file": "styles/archive.css",
-      "sha256": "db9d6ac374db493875d17ea169ede06261b948b699f097abcb5a6af7f37fadb9",
-      "bytes": 2507
+      "sha256": "2e7c61c297ced5cdfcdac301932bee5505fc76b789dc081313f9849a5f778e02",
+      "bytes": 6319
     },
     {
       "file": "assets/illustrations/moryatnik-poster.webp",
-      "sha256": "df9acd813ccc9db6a41682946c4577943081f1be04b8bf59f437136e7f7c0533",
-      "bytes": 36512
+      "sha256": "bde91aff125988256355d53655bdecc7426a1e6036345f7ec5bc4c9b2afc97b0",
+      "bytes": 25830
     },
     {
       "file": "styles/offline.css",

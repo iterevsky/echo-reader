@@ -1,7 +1,8 @@
 $ErrorActionPreference = "Stop"
 
 $root = [System.IO.Path]::GetFullPath($PSScriptRoot)
-$rootPrefix = $root.TrimEnd('\') + '\'
+$separator = [System.IO.Path]::DirectorySeparatorChar
+$rootPrefix = $root.TrimEnd($separator) + $separator
 $address = "http://127.0.0.1:8000/"
 
 $mimeTypes = @{
@@ -69,7 +70,7 @@ try {
                 $relativePath = "index.html"
             }
 
-            $relativePath = $relativePath.Replace('/', '\')
+            $relativePath = $relativePath.Replace([char]'/', $separator)
             $filePath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($root, $relativePath))
 
             if (-not $filePath.StartsWith($rootPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
@@ -91,8 +92,41 @@ try {
                 $response.ContentLength64 = $bytes.Length
                 $response.Headers["Cache-Control"] = "no-store"
 
-                if ($request.HttpMethod -ne "HEAD") {
-                    $response.OutputStream.Write($bytes, 0, $bytes.Length)
+                [long]$length = $bytes.LongLength
+                [long]$start = 0
+                [long]$end = $length - 1
+                if ($extension -eq ".mp4") {
+                    $response.Headers["Accept-Ranges"] = "bytes"
+                    $range = $request.Headers["Range"]
+                    if ($range -and -not $request.Headers["If-Range"]) {
+                        $m = [regex]::Match($range, '^bytes=([0-9]*)-([0-9]*)$')
+                        $valid = $m.Success -and $length -gt 0
+                        if ($valid -and $m.Groups[1].Value) {
+                            $valid = [long]::TryParse($m.Groups[1].Value, [ref]$start) -and $start -lt $length
+                            if ($valid -and $m.Groups[2].Value) {
+                                $valid = [long]::TryParse($m.Groups[2].Value, [ref]$end) -and $end -ge $start
+                                $end = [Math]::Min($end, $length - 1)
+                            }
+                        }
+                        elseif ($valid) {
+                            [long]$suffix = 0
+                            $valid = [long]::TryParse($m.Groups[2].Value, [ref]$suffix) -and $suffix -gt 0
+                            $start = [Math]::Max(0, $length - $suffix)
+                        }
+                        if (-not $valid) {
+                            $response.StatusCode = 416
+                            $response.Headers["Content-Range"] = "bytes */${length}"
+                            $response.ContentLength64 = 0
+                        }
+                        else {
+                            $response.StatusCode = 206
+                            $response.Headers["Content-Range"] = "bytes ${start}-${end}/${length}"
+                            $response.ContentLength64 = $end - $start + 1
+                        }
+                    }
+                }
+                if ($request.HttpMethod -ne "HEAD" -and $response.StatusCode -ne 416 -and $response.ContentLength64 -gt 0) {
+                    $response.OutputStream.Write($bytes, [int]$start, [int]$response.ContentLength64)
                 }
             }
         }

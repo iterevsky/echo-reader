@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="echo-build" content="echo-shell-archive-moryatnik-v2">
+  <meta name="echo-build" content="echo-shell-archive-moryatnik-v3">
   <meta name="theme-color" content="#111111">
   <meta name="description" content="ЭХО. Интерактивное книжное издание.">
   <link rel="manifest" href="./manifest.webmanifest?v=6">
@@ -325,15 +325,47 @@
     <form method="dialog"><button type="submit">Понятно</button></form>
   </dialog>
 <dialog class="echo-archive" data-archive-dialog aria-labelledby="echo-archive-title">
-  <div class="echo-archive__bar"><h2 id="echo-archive-title" tabindex="-1">Архив ЭХО</h2><button type="button" data-archive-close>Закрыть</button></div>
-  <p data-archive-empty>Материалы открываются по мере чтения.</p>
-  <section class="echo-archive__card" data-archive-card hidden aria-labelledby="echo-moryatnik-title">
-    <h3 id="echo-moryatnik-title">Морятник</h3>
-    <p>Кинематографический этюд · 40 секунд · без звука</p>
-    <img data-archive-poster width="832" height="520" alt="Круглые окна коридора Морятника">
-    <button type="button" data-archive-play>Смотреть</button>
-    <video controls playsinline preload="none" data-archive-video hidden aria-label="Морятник, этюд без звука"></video>
-    <p data-archive-message role="status" aria-live="polite"></p>
+  <header class="echo-archive__bar">
+    <h2 id="echo-archive-title" tabindex="-1">Архив ЭХО</h2>
+    <button class="echo-archive__icon" type="button" data-archive-close aria-label="Закрыть архив" title="Закрыть архив">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <p class="echo-archive__empty" data-archive-empty>Материалы открываются по мере чтения.</p>
+  <section data-archive-card hidden aria-labelledby="echo-moryatnik-title">
+    <div class="echo-archive__caption">
+      <h3 id="echo-moryatnik-title">Морятник</h3>
+      <span aria-label="40 секунд">0:40</span>
+    </div>
+    <div class="echo-archive__stage" data-archive-stage data-state="poster" data-controls="visible">
+      <img data-archive-poster width="832" height="520" alt="Круглые окна коридора Морятника">
+      <video playsinline preload="none" data-archive-video hidden aria-label="Морятник"></video>
+      <button class="echo-archive__start" type="button" data-archive-play aria-label="Смотреть Морятник">
+        <span class="echo-archive__start-mark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5v14l11-7z"/></svg></span>
+        <span>Смотреть</span>
+      </button>
+      <div class="echo-archive__transport" data-archive-transport hidden role="group" aria-label="Управление просмотром">
+        <input data-archive-seek type="range" min="0" max="40" step="0.1" value="0" aria-label="Позиция видео" disabled>
+        <div class="echo-archive__controls">
+          <button class="echo-archive__icon" type="button" data-archive-toggle aria-label="Пауза" title="Пауза">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path data-archive-toggle-icon d="M9 5v14M15 5v14"/></svg>
+          </button>
+          <span class="echo-archive__time" data-archive-time aria-hidden="true">0:00</span>
+          <button class="echo-archive__icon" type="button" data-archive-mute aria-label="Включить звук" title="Включить звук">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path data-archive-mute-icon d="M3 9h4l5-4v14l-5-4H3zM16 10l4 4m0-4-4 4"/></svg>
+          </button>
+          <input data-archive-volume type="range" min="0" max="100" value="65" aria-label="Громкость видео">
+          <button class="echo-archive__icon" type="button" data-archive-fullscreen aria-label="На весь экран" title="На весь экран">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path data-archive-fullscreen-icon d="M5 9V5h4m6 0h4v4m0 6v4h-4m-6 0H5v-4"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="echo-archive__end" data-archive-end hidden>
+        <button type="button" data-archive-replay>Ещё раз</button>
+        <button type="button" data-archive-return>К чтению</button>
+      </div>
+    </div>
+    <p class="echo-archive__notice" data-archive-message role="status"></p>
   </section>
 </dialog>
 </body>
