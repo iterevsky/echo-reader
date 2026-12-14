@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-archive-moryatnik-v1",
+  "build": "echo-shell-archive-moryatnik-v2",
   "files": [
     {
       "file": "index.html",
-      "sha256": "748bbe9147e6c06ee9fa28a4038e6beca5a52aeb8b4f6b39265b1e1d79c3f1d3",
-      "bytes": 48324
+      "sha256": "295101afc67e7c78a2149131a8fa5c3050885681b7a4c59d448c536413c69009",
+      "bytes": 48325
     },
     {
       "file": "manifest.webmanifest",
@@ -88,7 +88,7 @@
     },
     {
       "file": "scripts/screens/archive.js",
-      "sha256": "d137bf2d5e8723e9236d1637acb6b85a06643fda9c21141c3d83fa96a5263a70",
+      "sha256": "a1180de51b1fa32fe0f02007558cd43211a34ddfb149e079f29f29e88cd60398",
       "bytes": 3343
     },
     {

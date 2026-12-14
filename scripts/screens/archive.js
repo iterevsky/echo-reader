@@ -2,7 +2,7 @@ import { getState } from '../core/storage.js';
 
 const REQUIRED_CHAPTER = 'chapter-079';
 const posterURL = new URL('../../assets/illustrations/moryatnik-poster.webp', import.meta.url).href;
-const videoURL = new URL('../../assets/video/moryatnik.mp4?v=1', import.meta.url).href;
+const videoURL = new URL('../../assets/video/moryatnik.mp4?v=2', import.meta.url).href;
 export const archiveIsUnlocked = (ids = []) => Array.isArray(ids) && ids.includes(REQUIRED_CHAPTER);
 const messageOffline = 'Этюд доступен с интернетом. Книга по-прежнему доступна для офлайн-чтения.';
 
