@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-archive-moryatnik-v3",
+  "build": "echo-shell-editor-20261215T213018Z-1324ea4c",
   "files": [
     {
       "file": "index.html",
-      "sha256": "3dabc9008d2b0a6345f59d515e84fe641865b65210688e05d808c031ec7d81d4",
-      "bytes": 50523
+      "sha256": "1ba72c2d63784485629a6d3a1642f53e1ddd3d8ed6400b3fbbdb5793af15d4ca",
+      "bytes": 50535
     },
     {
       "file": "manifest.webmanifest",
@@ -178,13 +178,13 @@
     },
     {
       "file": "data/chapters.json",
-      "sha256": "474c1365ef56ebf971d67f1c3036459f438fe469ef5af659b311237929f50311",
-      "bytes": 21673
+      "sha256": "b5ca79bb6ddba735dfc76c36c384cbcbfd8793d943bc1b5136baf197f7cd3c34",
+      "bytes": 21883
     },
     {
       "file": "data/chapters-manifest.json",
-      "sha256": "3296b72953d0e133c07b2d86a2414fedb05f7586e73ec5355a3d1ff6d4d3b35c",
-      "bytes": 41552
+      "sha256": "42a958101a7bab4ca1bf9b4f83951977f008337b0054c2aa5b5ee376aa4aff22",
+      "bytes": 42199
     },
     {
       "file": "assets/images/splash-original.png",

@@ -609,6 +609,13 @@
       "title": "Забавно, но пока мы шли к причалам",
       "file": "data/chapters/087.html",
       "artwork": "data/artwork/087.json"
+    },
+    {
+      "id": "chapter-088",
+      "number": 88,
+      "title": "Вчера, когда мы расходились",
+      "file": "data/chapters/088.html",
+      "artwork": "data/artwork/088.json"
     }
   ]
 }
