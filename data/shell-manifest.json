@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-editor-20261215T213018Z-1324ea4c",
+  "build": "echo-shell-19-20261226",
   "files": [
     {
       "file": "index.html",
-      "sha256": "1ba72c2d63784485629a6d3a1642f53e1ddd3d8ed6400b3fbbdb5793af15d4ca",
-      "bytes": 50535
+      "sha256": "d7382a2ab299816c71537c1e482f018bab3d197dfb46ca5d4fdd569bcefeadd5",
+      "bytes": 51960
     },
     {
       "file": "manifest.webmanifest",
@@ -58,23 +58,23 @@
     },
     {
       "file": "styles/splash-v2.css",
-      "sha256": "80e819dd71200075f055696a5f99b5da276362f4d0647ae89a9a0495533eacad",
-      "bytes": 6461
+      "sha256": "2c1d5a85d2f4a57b2e5c2b42fa63e516f89d3e0a1f00a275909268cd7e541d92",
+      "bytes": 7283
     },
     {
       "file": "styles/contents.css",
-      "sha256": "3797235e9c2d643cbd25abfab3dbc66dd77b0e265e690d0718721aa299f5dc35",
-      "bytes": 8398
+      "sha256": "a34e2d79e65d0b4706e32e8c114ad23429941a983d3fd7ca49f98d048be7b0ec",
+      "bytes": 7825
     },
     {
       "file": "styles/reader.css",
-      "sha256": "d2a4708694a81b8a8ad1a7c778160a2969d2cb554e5c60a165be6107587ade88",
-      "bytes": 29392
+      "sha256": "2045447c70c3ba3ec5fddd783d4f25e00d6bfa1b89d4456bb64b988b2f5654d2",
+      "bytes": 27931
     },
     {
       "file": "styles/settings.css",
-      "sha256": "2430d0940d31e0cc56228405fb963da85ffb1ac6c70c95b535c6dc228d08873c",
-      "bytes": 5998
+      "sha256": "8e3288b50ff88a93d90699e926c23bad60348cb8e826c03153afdd3617a3309c",
+      "bytes": 7964
     },
     {
       "file": "styles/info.css",
@@ -93,8 +93,8 @@
     },
     {
       "file": "styles/archive.css",
-      "sha256": "2e7c61c297ced5cdfcdac301932bee5505fc76b789dc081313f9849a5f778e02",
-      "bytes": 6319
+      "sha256": "9c088206e1d6ec5735e73cc8e4eca125130f39e473ba3ccdbc36b7a455fde96c",
+      "bytes": 5991
     },
     {
       "file": "assets/illustrations/moryatnik-poster.webp",
@@ -108,8 +108,8 @@
     },
     {
       "file": "scripts/core/app.js",
-      "sha256": "ba492782fa6682b7a50747d2b72a80a9ae45799bc5fcbd75526bf9d970c3a910",
-      "bytes": 17942
+      "sha256": "d686529a36b3dc77697f47f795a094e65763ed13b0db81d5c6da21d5eb02cc3a",
+      "bytes": 17981
     },
     {
       "file": "scripts/core/splash-v2.js",
@@ -118,8 +118,8 @@
     },
     {
       "file": "scripts/core/storage.js",
-      "sha256": "cae26baf443fbf4a0d907f7067222aa97fe9a4c98123e935c76c32e46c2347f7",
-      "bytes": 7474
+      "sha256": "5efec467fdf53d64f1843325e1e928fc44386cf475477576bb76cb82255a6bb7",
+      "bytes": 8882
     },
     {
       "file": "scripts/core/navigation.js",
@@ -163,18 +163,18 @@
     },
     {
       "file": "scripts/core/offline.js",
-      "sha256": "25dc63b2c9054c29284e161203ee986fee968dabcb5a57d9d2a4b04739bd049d",
-      "bytes": 18507
+      "sha256": "820d39c97772eb3c468fa8f410b9db4cf6a74d75c03d7c4e640d52e747cb9e31",
+      "bytes": 21318
     },
     {
       "file": "scripts/screens/contents.js",
-      "sha256": "6e590e94682d8226501614b769165aa5faff43c84a867b31253f464ef19360ab",
-      "bytes": 10839
+      "sha256": "1192ba090f75cdb8695b11a9a5cdae9e02e008247c7411aa2161b0ba08139719",
+      "bytes": 13938
     },
     {
       "file": "scripts/screens/reader.js",
-      "sha256": "0031818a071db6fdb45f30b64df417e2a2db28f26e46851f313e534d5e41c93f",
-      "bytes": 38580
+      "sha256": "73993c750fe16be35e668aaa01ec1bd349044208ec777098565b829235d337ac",
+      "bytes": 41257
     },
     {
       "file": "data/chapters.json",

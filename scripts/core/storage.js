@@ -4,11 +4,12 @@ const BACKUP_KEY = 'echo-reader-state-v1-backup';
 let volatileState = null;
 
 export const DEFAULT_READER_SETTINGS = Object.freeze({
-  fontSize: 19,
-  lineHeight: 1.72,
-  paragraphSpacing: 1.08,
-  pageMargin: 26,
-  textWidth: 690,
+  // Pick the initial size once. Never override a saved size on rotation or resize.
+  fontSize: globalThis.matchMedia?.('(min-width: 900px)').matches ? 20 : 19,
+  lineHeight: 1.60,
+  paragraphSpacing: 0.70,
+  pageMargin: 20,
+  textWidth: 620,
   alignment: 'left',
   readingMode: 'scroll',
   pageAnimation: 'slide',
@@ -26,6 +27,7 @@ export const DEFAULT_READER_SETTINGS = Object.freeze({
 const DEFAULT_STATE = {
   density: 'normal',
   contentsScrollTop: 0,
+  positionRevision: 0,
   currentChapterId: null,
   currentChapterNumber: null,
   lastScrollTop: 0,
@@ -104,6 +106,8 @@ function normalizeState(value) {
     contentsScrollTop: Number.isFinite(source.contentsScrollTop)
       ? Math.max(0, source.contentsScrollTop)
       : 0,
+    positionRevision: Number.isSafeInteger(source.positionRevision) && source.positionRevision > 0
+      ? source.positionRevision : 0,
     currentChapterId: typeof source.currentChapterId === 'string'
       ? source.currentChapterId
       : null,
@@ -131,10 +135,14 @@ function parseStoredValue(raw) {
 }
 
 export function getState() {
-  if (volatileState) return normalizeState(volatileState);
   try {
     const rawPrimary = localStorage.getItem(STORAGE_KEY);
     const primary = parseStoredValue(rawPrimary);
+    // After a failed write, another tab may still have advanced or reset the book.
+    if (volatileState) {
+      if (!primary || primary.positionRevision <= volatileState.positionRevision) return normalizeState(volatileState);
+      volatileState = null;
+    }
     if (primary) return primary;
 
     const rawBackup = localStorage.getItem(BACKUP_KEY);
@@ -155,6 +163,7 @@ export function getState() {
       readChapterIds: []
     };
   } catch {
+    if (volatileState) return normalizeState(volatileState);
     return {
       ...DEFAULT_STATE,
       readerSettings: { ...DEFAULT_READER_SETTINGS },
@@ -163,8 +172,21 @@ export function getState() {
   }
 }
 
+// Stamp the action itself, before a debounce or an asynchronous chapter load.
+// The fallback handles old v1 states, equal timestamps and a clock moved back.
+export function nextPositionRevision() {
+  return Math.max(Date.now(), getState().positionRevision + 1);
+}
+
 export function updateState(patch) {
   const current = getState();
+  const revision = patch.positionRevision;
+  if (revision !== undefined) {
+    if (revision === null || revision < current.positionRevision) return current;
+    // Equal stamps can refine the same chapter after layout, never undo a reset.
+    if (revision === current.positionRevision && patch.currentChapterId &&
+        patch.currentChapterId !== current.currentChapterId) return current;
+  }
   const next = normalizeState({ ...current, ...patch });
 
   try {
@@ -196,9 +218,10 @@ export function resetReaderSettings() {
   return updateState({ readerSettings: { ...DEFAULT_READER_SETTINGS, audioConsent: getState().readerSettings.audioConsent === null ? null : false } });
 }
 
-export function markChapterRead(chapterId) {
+export function markChapterRead(chapterId, revision) {
   if (typeof chapterId !== 'string' || !chapterId) return getState();
   const state = getState();
+  if (revision !== undefined && (revision !== state.positionRevision || chapterId !== state.currentChapterId)) return state;
   if (state.readChapterIds.includes(chapterId)) return state;
 
   return updateState({
@@ -208,6 +231,6 @@ export function markChapterRead(chapterId) {
 
 // Separate from resetReaderSettings: never remove reader preferences.
 export function resetProgress() {
-  return updateState({ currentChapterId: null, currentChapterNumber: null,
+  return updateState({ positionRevision: nextPositionRevision(), currentChapterId: null, currentChapterNumber: null,
     lastScrollTop: 0, readingAnchor: null, readChapterIds: [], contentsScrollTop: 0 });
 }

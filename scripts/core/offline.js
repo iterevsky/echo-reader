@@ -9,7 +9,7 @@ const url = path => new URL(path, ROOT).href;
 const versionOK = value => typeof value === 'string' && /^[a-f0-9]{20}$/.test(value);
 const pathOK = path => typeof path === 'string' && /^(?:data\/chapters\/\d{3}\.html|data\/artwork\/\d{3}\.json|assets\/illustrations\/[\w-]+\.(?:webp|avif|png|jpe?g)|assets\/audio\/[\w-]+\.(?:mp3|ogg|wav|m4a))$/i.test(path);
 const universal = ['cool','neutral','warm'].map(m => `assets/illustrations/frontispiece-${m}.webp`);
-let pinned = null, opening = null, running = null, pendingFull = false, lastStatus = null, installedListeners = false;
+let pinned = null, opening = null, running = null, runningBackground = false, lastStatus = null, installedListeners = false;
 let currentChapter = null, prefetched = null, fullRequested = false, revision = 0;
 const inflight = new Map();
 const available = () => !!globalThis.crypto?.subtle;
@@ -20,7 +20,12 @@ export async function digest(bytes) { return [...new Uint8Array(await crypto.sub
 const decode = bytes => JSON.parse(new TextDecoder().decode(bytes));
 const encode = value => new TextEncoder().encode(value);
 const response = (bytes,path) => new Response(bytes,{headers:{'Content-Type':mime(path)}});
-function status(message,state='info') { if(lastStatus){lastStatus.textContent=message;lastStatus.dataset.state=state;lastStatus.hidden=false;} }
+function status(message,state='info') {
+  if (!lastStatus) return;
+  if (lastStatus.textContent !== message) lastStatus.textContent=message;
+  if (lastStatus.dataset.state !== state) lastStatus.dataset.state=state;
+  if (lastStatus.hidden) lastStatus.hidden=false;
+}
 async function network(path, signal) {
   const ctl = new AbortController();
   const abort = () => ctl.abort();
@@ -48,7 +53,7 @@ export async function validateSnapshot(catalogBytes,manifestBytes) {
   if(manifest.schemaVersion===2){for(const p of universal)if(!files.has(p))fail('Нет общего фронтисписа.');for(const c of catalog.chapters)if(c.artwork&&!files.has(c.artwork))fail('Нет художественной разметки главы.');if(manifest.mediaBytes!==media.reduce((a,x)=>a+x.bytes,0))fail('Неверный размер мультимедиа.');}
   const source=manifest.catalogSha256+'\n'+manifest.chapters.map(x=>`${x.id}:${x.sha256}`).join('\n')+(manifest.schemaVersion===2?'\nmedia-v2\n'+media.map(x=>`${x.file}:${x.sha256}:${x.bytes}:${x.chapters.join(',')}`).join('\n'):'');
   if((await digest(encode(source))).slice(0,20)!==manifest.contentVersion)fail('Версия комплекта не соответствует контрольным суммам.');
-  return {catalog,manifest,catalogBytes,manifestBytes,files,media,version:manifest.contentVersion};
+  return {catalog,manifest,catalogBytes,manifestBytes,files,media,version:manifest.contentVersion,verified:new Set()};
 }
 async function readMarker(name){try{return await (await (await caches.open(META)).match(marker(name)))?.json();}catch{return null;}}
 async function writeMarker(name,value){await (await caches.open(META)).put(marker(name),new Response(JSON.stringify(value)));}
@@ -102,37 +107,80 @@ async function getFile(snap,path,signal){
   const item=snap.files.get(path);if(!item)fail('Файл отсутствует в проверенном манифесте: '+path);
   const key=snap.version+':'+path;if(inflight.has(key))return inflight.get(key);
   const task=(async()=>{
-    let cache=null,b=null;try{if(storageAvailable)cache=await caches.open(PREFIX+snap.version);}catch{storageAvailable=false;}if(cache){b=await checked(cache,item);if(b)return b;}
+    let cache=null,b=null;try{if(storageAvailable)cache=await caches.open(PREFIX+snap.version);}catch{storageAvailable=false;}
+    if (cache) {
+      b=await checked(cache,item);
+      if (b) { snap.verified.add(path); return b; }
+    }
+    snap.verified.delete(path);
     // Reuse verified bytes from previous versions, including the legacy PWA.
     if(cache){try{const keys=(await caches.keys()).filter(k=>k!==PREFIX+snap.version&&(k.startsWith(PREFIX)||k.startsWith('echo-content-')||k.startsWith('echo-shell-')));
     for(const name of keys){b=await checked(await caches.open(name),item);if(b)break;}}catch{}}
     if(!b){b=await network(path,signal);if(b.byteLength!==item.bytes||await digest(b)!==item.sha256)fail('Файл не прошёл проверку целостности: '+path);}
-    // Reading can continue after quota failure, but the file must not be
-    // counted as downloaded until a subsequent verification succeeds.
-    try{if(cache)await cache.put(url(path),response(b,path));}catch(e){console.warn('ЭХО: файл не сохранён в кеше',e);}
+    // Count only validated bytes that were actually saved, never a quota failure.
+    if (cache) {
+      try { await cache.put(url(path),response(b,path)); snap.verified.add(path); }
+      catch (e) { console.warn('ЭХО: файл не сохранён в кеше',e); }
+    }
     return b;
   })().finally(()=>inflight.delete(key));inflight.set(key,task);return task;
 }
 export async function fetchEditionFile(path,options={}){const snap=await edition();return response(await getFile(snap,path,options.signal),path);}
 export async function editionMediaUrl(path){const r=await fetchEditionFile(path);return URL.createObjectURL(await r.blob());}
-async function counts(snap,list){const cache=await caches.open(PREFIX+snap.version);let n=0,bytes=0;for(const item of list)if(await checked(cache,item)){n++;bytes+=item.bytes;}return {n,bytes};}
+// The inventory is only a shortcut for files verified in this session.
+// Opening any chapter or illustration still goes through getFile and SHA-256.
+async function inventory(snap) {
+  const cache = await caches.open(PREFIX+snap.version);
+  if (!cache.keys) return null;
+  return new Set((await cache.keys()).map(request => request.url));
+}
+function counts(snap,list,stored) {
+  let n=0, bytes=0;
+  for (const item of list) {
+    if (!snap.verified.has(item.file) || (stored && !stored.has(url(item.file)))) continue;
+    n++;
+    bytes+=item.bytes;
+  }
+  return {n,bytes};
+}
 async function download(snap,list,progress){let next=0,done=0,errors=[];async function worker(){while(next<list.length){const item=list[next++];try{await getFile(snap,item.file);}catch(e){errors.push(item.file);}progress?.(++done,list.length);}}await Promise.all([worker(),worker()]);return errors;}
 const mb = b => (b/1024/1024).toFixed(2).replace('.',',')+' МБ';
-async function shellReady(){
-  const controller=globalThis.navigator?.serviceWorker?.controller, build=globalThis.document?.querySelector?.('meta[name="echo-build"]')?.content;
-  if(!controller||!build)return false;
-  try{return await new Promise(resolve=>{const channel=new MessageChannel();const finish=value=>{clearTimeout(timer);channel.port1.close();resolve(value);};const timer=setTimeout(()=>finish(false),1000);channel.port1.onmessage=e=>finish(e.data?.build===build);try{controller.postMessage({type:'ECHO_GET_BUILD'},[channel.port2]);}catch{finish(false);}});}catch{return false;}
+async function shellReady(verify) {
+  const controller=navigator.serviceWorker?.controller;
+  const build=document.querySelector?.('meta[name="echo-build"]')?.content;
+  if (!controller || !build) return false;
+  return new Promise(resolve => {
+    const channel=new MessageChannel();
+    const finish=value=>{ clearTimeout(timer); channel.port1.close(); resolve(value); };
+    const timer=setTimeout(()=>finish(false),20000);
+    channel.port1.onmessage=e=>finish(navigator.serviceWorker.controller===controller &&
+      e.data?.build===build && e.data.ready===true);
+    try { controller.postMessage({type:'ECHO_CHECK_SHELL',build,verify},[channel.port2]); }
+    catch { finish(false); }
+  });
 }
-async function report(snap,extra=''){
-  const t=await counts(snap,snap.manifest.chapters), m=await counts(snap,snap.media);
-  const complete=t.n===snap.manifest.chapters.length&&m.n===snap.media.length;
-  const controlled=await shellReady();
-  status(`Текст: ${t.n}/${snap.manifest.chapters.length} глав. Медиа: ${m.n}/${snap.media.length} файлов (${mb(m.bytes)} из ${mb(snap.manifest.mediaBytes||0)}). ${complete?(controlled?'Комплект проверен и сохранён.':'Комплект сохранён; для запуска без сети нужен активный Service Worker.'):'Загруженные файлы проверены; комплект пока неполный.'}${extra?' '+extra:''}`,complete&&controlled?'ready':'info');
-  return {text:t,media:m,complete};
+async function report(snap,extra='',verify=false) {
+  const [launchReady,stored]=await Promise.all([shellReady(verify),inventory(snap)]);
+  const t=counts(snap,snap.manifest.chapters,stored), m=counts(snap,snap.media,stored);
+  const textSaved=t.n===snap.manifest.chapters.length;
+  const complete=textSaved && m.n===snap.media.length;
+  let message='Загрузка пока не завершена.';
+  if (textSaved && !launchReady) message='Текст сохранён. Для запуска подключитесь к интернету.';
+  else if (complete) message=verify?'Комплект проверен и сохранён.':'Книга и иллюстрации сохранены.';
+  else if (textSaved) message='Текст сохранён. Оформление загружено частично.';
+  status(`Текст: ${t.n}/${snap.manifest.chapters.length} глав. Медиа: ${m.n}/${snap.media.length} файлов (${mb(m.bytes)} из ${mb(snap.manifest.mediaBytes||0)}). ${message}${extra?' '+extra:''}`,
+    complete && launchReady?'ready':textSaved && !launchReady?'warning':'info');
+  return {text:t,media:m,complete,launchReady};
 }
-async function stageUpdate(snap){
-  let fresh;try{fresh=await remote();}catch{return 'Свежую версию проверить не удалось.';}
+async function stageUpdate(snap,background) {
+  let fresh;
+  try {
+    const manifestBytes=await network(MANIFEST);
+    if (background && await digest(manifestBytes)===await digest(snap.manifestBytes)) return 'Новая версия не обнаружена.';
+    fresh=await validateSnapshot(await network(CATALOG),manifestBytes);
+  } catch { return 'Свежую версию проверить не удалось.'; }
   if(fresh.version===snap.version)return 'Новая версия не обнаружена.';
+  if (background && (await readMarker('pending'))?.version===fresh.version) return 'Обновление текста подготовлено. Применится при следующем запуске.';
   const active=await readMarker('active');if(active?.version===fresh.version)return 'Новая версия доступна после повторного открытия приложения.';
   await persistSnapshot(fresh);
   await download(fresh,fresh.manifest.chapters,(n,total)=>status(`Подготовка обновления: ${n}/${total} глав.`));
@@ -143,20 +191,56 @@ async function stageUpdate(snap){
   return locked(async()=>{let latest;try{latest=await remote();}catch{return 'Обновление загружено, ожидается повторная проверка сети.';}if(latest.version!==fresh.version)return 'Появилась более новая версия; повторим проверку.';const current=await readMarker('active');if(current?.version!==fresh.version)await writeMarker('pending',{version:fresh.version});return 'Обновление текста подготовлено. Применится при следующем запуске.';});
 }
 function nearby(snap){const index=snap.catalog.chapters.findIndex(c=>c.id===currentChapter);const ids=new Set(snap.catalog.chapters.slice(Math.max(0,index-1),Math.max(0,index)+3).map(c=>c.id));return snap.media.filter(x=>universal.includes(x.file)||x.chapters.some(id=>ids.has(id)));}
-async function run(){
-  const snap=await edition();const full=pendingFull||fullRequested;pendingFull=false;
+async function run(background) {
+  const snap=await edition();
   if(!storageAvailable){status('Браузер не разрешил сохранять файлы. Чтение из сети доступно; офлайн-комплект не подготовлен.','warning');return {complete:false};}
-  if(full)await navigator.storage?.persist?.().catch(()=>false);
-  await download(snap,snap.manifest.chapters,(n,total)=>status(`Проверка и загрузка текста: ${n}/${total} глав.`));
-  await download(snap,full?snap.media:[...new Map([...essentialMedia(snap),...nearby(snap)].map(x=>[x.file,x])).values()],(n,total)=>status(`Загрузка художественных файлов: ${n}/${total}.`));
-  const extra=await stageUpdate(snap);return report(snap,extra);
+  const stored=await inventory(snap);
+  // A version must remain discoverable after a restart, even if only its
+  // catalogue or manifest was evicted. Never change another tab's active marker.
+  if (!background || !stored?.has(url(CATALOG)) || !stored.has(url(MANIFEST))) {
+    const saved=await fromCache(await caches.open(PREFIX+snap.version));
+    if (saved?.version!==snap.version) await persistSnapshot(snap);
+  }
+  const present=item=>stored?.has(url(item.file));
+  const needsCheck=item=>!background || !present(item) || !snap.verified.has(item.file);
+  const needed=new Set([...essentialMedia(snap),...nearby(snap)]);
+  const media=snap.media.filter(item=>fullRequested || needed.has(item) || present(item) || snap.verified.has(item.file));
+  const progress=label=>(n,total)=>{
+    if (!background && (n===1 || n===total || n%10===0)) status(`${label}: ${n}/${total}.`);
+  };
+  await download(snap,snap.manifest.chapters.filter(needsCheck),progress('Проверка текста'));
+  await download(snap,media.filter(needsCheck),progress('Проверка оформления'));
+  const extra=await stageUpdate(snap,background);
+  return report(snap,extra,!background);
 }
-export function startOfflineManager(chapters,node,options={}){
-  if(node)lastStatus=node;if(options.full){pendingFull=true;fullRequested=true;}
-  if(!installedListeners){installedListeners=true;navigator.serviceWorker?.addEventListener('controllerchange',()=>{if(pinned&&!running)report(pinned).catch(()=>{});});window.addEventListener('online',()=>startOfflineManager([],lastStatus));document.addEventListener('visibilitychange',()=>{if(!document.hidden)startOfflineManager([],lastStatus);});window.setInterval(()=>{if(!document.hidden&&navigator.onLine!==false)startOfflineManager([],lastStatus);},5*60*1000);}
-  if(running)return running.then(result=>pendingFull?startOfflineManager([],lastStatus):result);
-  running=run().catch(e=>{status('Офлайн-подготовка остановлена: '+e.message,'warning');return {error:e.message};}).finally(()=>{running=null;});return running;
+export function startOfflineManager(chapters,node,options={}) {
+  if (node) lastStatus=node;
+  if (!installedListeners) {
+    installedListeners=true;
+    const refresh=()=>startOfflineManager([],lastStatus,{background:true});
+    navigator.serviceWorker?.addEventListener('controllerchange',()=>{
+      Promise.resolve(running).then(()=>{if(pinned && !running) return report(pinned);}).catch(()=>{});
+    });
+    window.addEventListener('online',refresh);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+    window.setInterval(()=>{if(!document.hidden && navigator.onLine!==false)refresh();},5*60*1000);
+  }
+  // Never satisfy an explicit integrity check with a concurrent inventory scan.
+  if (running) {
+    if ((options.full && !fullRequested) || (!options.background && runningBackground))
+      return running.then(()=>startOfflineManager(chapters,lastStatus,options));
+    return running;
+  }
+  if (options.full && !fullRequested) {
+    fullRequested=true;
+    // The optional eviction-protection prompt may remain open in Firefox.
+    // Saving and verifying the book does not require that permission.
+    if (storageAvailable) void navigator.storage?.persist?.().catch(()=>false);
+  }
+  runningBackground=!!options.background;
+  running=run(runningBackground).catch(e=>{status('Офлайн-подготовка остановлена: '+e.message,'warning');return {error:e.message};}).finally(()=>{running=null;});
+  return running;
 }
 export async function editionDownloadInfo(){const s=await edition();return {bytes:s.manifest.totalBytes+(s.manifest.mediaBytes||0),mediaBytes:s.manifest.mediaBytes||0,chapters:s.manifest.chapterCount,media:s.media.length};}
-export function prefetchEditionChapter(chapterId){if(currentChapter===chapterId)return;currentChapter=chapterId;const id=++revision;clearTimeout(prefetched);prefetched=setTimeout(async()=>{try{const s=await edition();if(id!==revision||!storageAvailable)return;await download(s,nearby(s));if(id===revision&&!running)await report(s);}catch{}},700);}
+export function prefetchEditionChapter(chapterId){if(currentChapter===chapterId)return;currentChapter=chapterId;const id=++revision;clearTimeout(prefetched);prefetched=setTimeout(async()=>{try{const s=await edition();if(id!==revision||!storageAvailable)return;await download(s,nearby(s).filter(item=>!s.verified.has(item.file)));if(id===revision&&!running)await report(s);}catch{}},700);}
 export async function registerServiceWorker(){if(!('serviceWorker' in navigator)||!window.isSecureContext)return null;try{return await navigator.serviceWorker.register(new URL('../../sw.js',import.meta.url),{scope:ROOT.pathname,updateViaCache:'none'});}catch(e){console.warn('ЭХО: Service Worker недоступен.',e);return null;}}

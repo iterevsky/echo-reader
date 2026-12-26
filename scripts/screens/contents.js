@@ -20,31 +20,47 @@ export function createContentsScreen(root, onOpenChapter) {
   let initialized = false;
   let scrollSaveTimer = null;
   let activeRangeStart = null;
+  let pinnedRow = null;
 
-  // Truncate at whitespace using the actual rendered font, never mid-word.
+  // Просторный список переносит исходную фразу сам. В однострочных
+  // режимах сокращаем её по границе слова с учётом фактического шрифта.
   let titleFitFrame = 0;
   function fitTitles() {
-    const range = document.createRange();
-    for (const title of list.querySelectorAll('.chapter-title')) {
-      const width = title.getBoundingClientRect().width;
-      if (width <= 0) continue;
+    const titles = list.querySelectorAll('.chapter-title');
+    for (const title of titles) {
       const full = title.dataset.fullTitle;
-      if (full === undefined) continue;
-      const fits = value => {
-        title.textContent = value;
-        range.selectNodeContents(title);
-        return range.getBoundingClientRect().width <= width;
-      };
-      if (fits(full)) continue;
-      const words = full.trim().split(/\s+/u);
-      let low = 0, high = words.length - 1;
-      while (low < high) {
-        const mid = Math.ceil((low + high) / 2);
-        if (fits(words.slice(0, mid).join(' ') + '…')) low = mid;
-        else high = mid - 1;
-      }
-      title.textContent = low ? words.slice(0, low).join(' ') + '…' : '…';
+      if (title.textContent !== full) title.textContent = full;
     }
+    if (root.dataset.density === 'spacious') return;
+
+    // Сначала меняем строки, затем замеряем все сразу. Так браузеру
+    // не требуется заново рассчитывать вёрстку для каждого слова.
+    const range = document.createRange();
+    const fits = (title, width) => {
+      range.selectNodeContents(title);
+      return range.getBoundingClientRect().width <= width;
+    };
+    let pending = [];
+    for (const title of titles) {
+      const width = title.getBoundingClientRect().width;
+      if (width <= 0 || fits(title, width)) continue;
+      const words = title.dataset.fullTitle.trim().split(/\s+/u);
+      pending.push({ title, width, words, low: 0, high: words.length - 1 });
+    }
+    const shorten = (item, count) => item.words.slice(0, count).join(' ') + '…';
+    const clipped = pending;
+    while (pending.length) {
+      for (const item of pending) {
+        item.mid = Math.ceil((item.low + item.high) / 2);
+        item.title.textContent = shorten(item, item.mid);
+      }
+      pending = pending.filter(item => {
+        if (fits(item.title, item.width)) item.low = item.mid;
+        else item.high = item.mid - 1;
+        return item.low < item.high;
+      });
+    }
+    for (const item of clipped) item.title.textContent = shorten(item, item.low);
   }
   function scheduleTitleFit() {
     if (titleFitFrame) cancelAnimationFrame(titleFitFrame);
@@ -58,7 +74,19 @@ export function createContentsScreen(root, onOpenChapter) {
 
   function setDensity(density) {
     if (!['compact','normal','spacious'].includes(density)) return;
+    const changed = root.dataset.density !== density;
+    const anchor = changed && firstVisibleRow();
+    const offset = anchor && rowOffset(anchor);
     root.dataset.density = density;
+
+    if (anchor) {
+      fitTitles();
+      // У частично скрытой строки после уменьшения высоты должна
+      // остаться видимой хотя бы та часть, по которой определяем диапазон.
+      const minOffset = 9 - anchor.getBoundingClientRect().height;
+      scrollArea.scrollTop += rowOffset(anchor) - Math.max(offset, minOffset);
+      if (pinnedRow && rowIsVisible(pinnedRow.row)) pinRow(pinnedRow.row);
+    }
 
     densityButtons.forEach((button) => {
       button.setAttribute(
@@ -104,21 +132,54 @@ export function createContentsScreen(root, onOpenChapter) {
     });
   }
 
-  function updateRangeFromScroll() {
-    if (!chapters.length) return;
-    if(scrollArea.scrollTop>0 && scrollArea.scrollHeight-scrollArea.clientHeight-scrollArea.scrollTop<3){setActiveRange(Math.floor((chapters.at(-1).number-1)/RANGE_SIZE)*RANGE_SIZE+1);return;}
-
-    const viewport = scrollArea.getBoundingClientRect();
-    const entries = [...list.querySelectorAll('.chapter-row')];
-    const firstVisible = entries.find((entry) => {
-      return entry.getBoundingClientRect().bottom > viewport.top + 8;
-    });
-
-    if (!firstVisible) return;
-    const number = Number(firstVisible.dataset.chapterNumber);
-    const start = Math.floor((number - 1) / RANGE_SIZE) * RANGE_SIZE + 1;
-    setActiveRange(start);
+  function rowOffset(row) {
+    return row.getBoundingClientRect().top - scrollArea.getBoundingClientRect().top;
   }
+
+  function rowIsVisible(row) {
+    const viewport = scrollArea.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    return rect.top >= viewport.top - 1 && rect.bottom <= viewport.bottom + 1;
+  }
+
+  function firstVisibleRow() {
+    const top = scrollArea.getBoundingClientRect().top;
+    for (const row of list.children) {
+      if (row.getBoundingClientRect().bottom > top + 8) return row;
+    }
+    return null;
+  }
+
+  function rangeStart(number) {
+    return Math.floor((number - 1) / RANGE_SIZE) * RANGE_SIZE + 1;
+  }
+
+  // Событие scroll после программного перехода приходит асинхронно.
+  // Пока читатель не сдвинул список, показываем диапазон выбранной главы.
+  function pinRow(row) {
+    pinnedRow = { row, top: scrollArea.scrollTop };
+    setActiveRange(rangeStart(Number(row.dataset.chapterNumber)));
+  }
+
+  function updateRangeFromScroll() {
+    if (!chapters.length || !list.children.length) return;
+    if (pinnedRow?.top === scrollArea.scrollTop) return;
+    pinnedRow = null;
+    const remaining = scrollArea.scrollHeight - scrollArea.clientHeight - scrollArea.scrollTop;
+    if (scrollArea.scrollTop > 0 && remaining < 3) {
+      setActiveRange(rangeStart(chapters.at(-1).number));
+      return;
+    }
+    const row = firstVisibleRow();
+    if (row) setActiveRange(rangeStart(Number(row.dataset.chapterNumber)));
+  }
+
+  list.addEventListener('focusin', event => {
+    const row = event.target.closest('.chapter-row');
+    if (!row || !event.target.matches(':focus-visible')) return;
+    if (!rowIsVisible(row)) row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    pinRow(row);
+  });
 
   function buildRanges() {
     rangeNav.replaceChildren();
@@ -135,9 +196,12 @@ export function createContentsScreen(root, onOpenChapter) {
 
       button.addEventListener('click', () => {
         const target = list.querySelector(`[data-chapter-number="${start}"]`);
-        if (target) {
-          scrollArea.scrollTo({top:scrollArea.scrollTop+target.getBoundingClientRect().top-scrollArea.getBoundingClientRect().top,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-        }
+        if (!target) return;
+        // Глава и фокус меняются одновременно, даже если читатель
+        // сразу же открывает меню плотности или нажимает Tab.
+        scrollArea.scrollTop += rowOffset(target);
+        target.querySelector('button').focus({ preventScroll: true });
+        pinRow(target);
       });
 
       rangeNav.append(button);
@@ -237,8 +301,12 @@ export function createContentsScreen(root, onOpenChapter) {
     updateCurrentAndReadStates();
     const id = getState().currentChapterId;
     const current = [...list.querySelectorAll('[data-chapter-id]')].find(button => button.dataset.chapterId === id);
-    if (current && !preserveScroll) { current.scrollIntoView({ block: 'nearest', behavior: 'instant' }); current.focus({preventScroll:true}); }
-    else if (!preserveScroll) scrollArea.focus({preventScroll:true});
+    if (current && !preserveScroll) {
+      const row = current.closest('.chapter-row');
+      scrollArea.scrollTop += rowOffset(row) - (scrollArea.clientHeight - row.getBoundingClientRect().height) / 2;
+      current.focus({ preventScroll: true });
+      pinRow(row);
+    } else if (!preserveScroll) scrollArea.focus({preventScroll:true});
     updateRangeFromScroll();
   }
 
@@ -262,6 +330,7 @@ export function createContentsScreen(root, onOpenChapter) {
   });
 
   scrollArea.addEventListener('scroll', () => {
+    if (!root.classList.contains('is-active')) return;
     updateRangeFromScroll();
 
     if (scrollSaveTimer !== null) {
@@ -275,7 +344,9 @@ export function createContentsScreen(root, onOpenChapter) {
   }, { passive: true });
 
   window.addEventListener('pagehide', () => {
-    if (scrollSaveTimer !== null) window.clearTimeout(scrollSaveTimer);
+    if (scrollSaveTimer === null) return;
+    window.clearTimeout(scrollSaveTimer);
+    scrollSaveTimer = null;
     updateState({ contentsScrollTop: scrollArea.scrollTop });
   });
 

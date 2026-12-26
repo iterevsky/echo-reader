@@ -294,7 +294,7 @@ import { createReaderScreen } from '../screens/reader.js';
       }
       const selected = chapters.find(item => item.id === route.chapterId);
       if (!selected) throw new Error('Глава отсутствует в каталоге.');
-      const opened = await reader.openChapter(selected, { restorePosition: true });
+      const opened = await reader.openChapter(selected, { restorePosition: true, passive: route === navigation.initial });
       if (!opened || epoch !== navigationEpoch) return;
       contents.hide();
       reader.show();
@@ -353,7 +353,7 @@ import { createReaderScreen } from '../screens/reader.js';
     splash.dataset.idle = '0';
 
     title.setAttribute('aria-hidden', 'false');
-    tapButton.setAttribute('aria-label', 'Перейти к оглавлению');
+    tapButton.setAttribute('aria-label', 'Перейти к содержанию');
 
     // Каталог подготавливается заранее, но не задерживает появление заставки.
     ensureCatalog().catch((error) => {

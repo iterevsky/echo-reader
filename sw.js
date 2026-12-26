@@ -1,5 +1,5 @@
 /* ЭХО: Service Worker. BUILD_ID меняется при выпуске обновления оболочки. */
-const BUILD_ID = 'echo-shell-editor-20261215T213018Z-1324ea4c';
+const BUILD_ID = 'echo-shell-19-20261226';
 const SHELL_CACHE = `echo-shell-${BUILD_ID}-${encodeURIComponent(new URL(self.registration.scope).pathname)}`;
 const META_CACHE = 'echo-meta-v1';
 const BOOTSTRAP_CACHE = 'echo-content-bootstrap-v1';
@@ -82,7 +82,7 @@ async function getShellManifest(cache) {
   const key = url('data/shell-manifest.json');
   try {
     const saved = await cache.match(key);
-    const manifest = saved && await saved.json();
+    const manifest = saved?.ok && await saved.json();
     if (validShellManifest(manifest)) return manifest;
   } catch {}
   // Missing or corrupted cache metadata is recoverable online.
@@ -96,6 +96,40 @@ async function getShellManifest(cache) {
   })().finally(() => { manifestRequest = null; });
   return manifestRequest;
 }
+// Never let a later inventory scan clear a known failure just because the
+// corrupt entry is still present, e.g. while the reader is offline.
+const needsRepair = new Set();
+// A live request may use verified network bytes even when storage is full.
+// A readiness check must also require successful storage for the next launch.
+async function ensureShellFile(cache, item, requireStored) {
+  const key = url(item.file);
+  const saved = await cache.match(key);
+  if (saved?.ok && await isVerifiedChapter(saved, item)) {
+    needsRepair.delete(key);
+    return saved;
+  }
+  needsRepair.add(key);
+  const fresh = await fetch(new Request(key, {cache:'no-store'}));
+  if (!fresh.ok || !await isVerifiedChapter(fresh, item)) throw Error('Shell integrity: ' + item.file);
+  try { await cache.put(key, fresh.clone()); needsRepair.delete(key); }
+  catch (error) { if (requireStored) throw error; }
+  return fresh;
+}
+
+async function checkShell(verify) {
+  const cache = await caches.open(SHELL_CACHE);
+  const manifest = await getShellManifest(cache);
+  // getShellManifest can fall back to network even if cache.put failed.
+  const stored = await cache.match(url('data/shell-manifest.json'));
+  if (!stored?.ok || !validShellManifest(await stored.json())) return false;
+  const present = !verify && cache.keys ? new Set((await cache.keys()).map(r => r.url)) : null;
+  for (const item of manifest.files) {
+    const key = url(item.file);
+    if (!present?.has(key) || needsRepair.has(key)) await ensureShellFile(cache, item, true);
+  }
+  return true;
+}
+
 async function getShellResponse(request) {
   const relativePath = new URL(request.url).pathname.slice(new URL(scopeUrl).pathname.length);
   if (!coreFiles.includes(relativePath)) return null;
@@ -103,12 +137,7 @@ async function getShellResponse(request) {
     const cache = await caches.open(SHELL_CACHE);
     const manifest = await getShellManifest(cache);
     const item = manifest.files.find(x => x.file === relativePath);
-    const saved = await cache.match(url(relativePath));
-    if (await isVerifiedChapter(saved,item)) return saved;
-    const fresh = await fetch(new Request(url(relativePath),{cache:'no-store'}));
-    if (!fresh.ok || !await isVerifiedChapter(fresh,item)) throw Error('checksum');
-    await cache.put(url(relativePath),fresh.clone()).catch(()=>{});
-    return fresh;
+    return await ensureShellFile(cache, item, false);
   } catch {
     return new Response('Не удалось восстановить оболочку ЭХО. Подключитесь к интернету и повторите попытку. Данные чтения не удалены.', {
       status:503, headers:{'Content-Type':'text/plain; charset=utf-8'}
@@ -249,6 +278,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'ECHO_GET_BUILD' && event.ports[0]) {
     event.ports[0].postMessage({ build: BUILD_ID });
+  }
+  if (event.data?.type === 'ECHO_CHECK_SHELL' && event.ports[0]) {
+    event.waitUntil((async () => {
+      const ready = event.data.build === BUILD_ID &&
+        await checkShell(event.data.verify === true).catch(() => false);
+      event.ports[0].postMessage({ build: BUILD_ID, ready });
+    })());
   }
 });
 

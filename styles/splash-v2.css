@@ -23,7 +23,7 @@
   animation: echo-v2-breathe 30s 2s ease-in-out infinite, echo-v2-tones 42s 2s ease-in-out infinite;
 }
 .splash .splash__image, .splash[data-phase="leaving"] .splash__image {
-  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 56% 45%;
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 24% 45%;
   filter: none; animation: none; will-change: auto;
 }
 .splash .splash__ripples, .splash .splash__light, .splash .splash__shadow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -36,24 +36,52 @@
   background: radial-gradient(ellipse at 83% 10%, #355b9073, transparent 72%);
   mix-blend-mode: multiply; opacity: 0; animation: echo-v2-shadow 42s 2s ease-in-out infinite;
 }
+/* «Свет в комнате». Координаты макета 450 × 800, надпись не зависит
+   от установленных шрифтов. Паузы не блокируют второе касание. */
 .splash .splash__shade, .splash[data-phase="leaving"] .splash__shade {
-  opacity: 0; background: linear-gradient(180deg, #121c29a0, #18213161 24%, #16212a16 40%, transparent 55%);
-  transition: opacity 1.2s ease-in-out;
+  opacity: 0;
+  background: linear-gradient(180deg, #14233299, #19212b6b 26%, #25222a17 41%, transparent 52%);
+  transition: opacity 1.72s cubic-bezier(.33, 0, .67, 1);
 }
-.splash[data-phase="title-visible"] .splash__shade, .splash[data-phase="leaving"] .splash__shade { opacity: 1; }
-.splash .splash__title, .splash[data-phase="waiting"] .splash__title,
-.splash[data-phase="title-visible"] .splash__title, .splash[data-phase="leaving"] .splash__title {
-  top: max(15%, calc(env(safe-area-inset-top) + 18px)); padding: 0 16px;
-  display: flex; flex-direction: column; align-items: center; gap: clamp(12px, 2.3vh, 22px);
-  opacity: 0; visibility: hidden; transform: none; animation: none; filter: none;
-  transition: opacity 1.5s cubic-bezier(.2,.72,.25,1);
+.splash[data-phase="title-visible"] .splash__shade,
+.splash[data-phase="leaving"] .splash__shade { opacity: 1; }
+.splash .splash__title,
+.splash[data-phase="title-visible"] .splash__title,
+.splash[data-phase="leaving"] .splash__title {
+  --cover-width: min(100vw, 56.25vh);
+  --cover-width: min(100vw, 56.25svh);
+  top: max(16.625%, calc(env(safe-area-inset-top) + 12px));
+  width: var(--cover-width);
+  left: 0;
+  right: 0;
+  margin: auto;
+  padding: 0;
+  flex-direction: column;
+  gap: calc(var(--cover-width) * .04852);
+  opacity: 1;
+  visibility: hidden;
+  transform: none;
+  animation: none;
 }
-.splash[data-phase="title-visible"] .splash__title, .splash[data-phase="leaving"] .splash__title { opacity: 1; visibility: visible; }
-.splash .splash__title h1 { margin: 0; line-height: 0; text-indent: 0; letter-spacing: 0; text-shadow: none; color: #f4ead8; }
-.splash .splash__logotype { display: block; width: min(76vw, max(185px, 39vh), 380px); height: auto; overflow: visible; }
-.splash .splash__author { margin: 0; line-height: 0; text-indent: 0; text-shadow: none; color: #f3eadd; }
-.splash .splash__author-mark { display: block; width: min(72vw, max(190px, 35vh), 335px); height: auto; }
-@media (orientation: landscape) { .splash .splash__title { top: max(13%, calc(env(safe-area-inset-top) + 12px)); gap: clamp(8px, 2vh, 20px); } }
+.splash .splash__title h1 { width: 58.222%; margin: 0; line-height: 0; text-indent: 0; letter-spacing: 0; text-shadow: none; }
+.splash .splash__logotype, .splash .splash__author-mark { display: block; width: 100%; height: auto; overflow: visible; }
+.splash .splash__author { width: 61.556%; margin: 0; line-height: 0; text-indent: 0; color: #fff1da; text-shadow: none; }
+.splash__echo { opacity: 0; }
+.splash:is([data-phase="title-visible"], [data-phase="leaving"]) .splash__title { visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .splash:not([data-phase="waiting"]) .splash__ink { animation: echo-room-reveal 2.01s .34s cubic-bezier(.33, 0, .67, 1) both; }
+  .splash:not([data-phase="waiting"]) .splash__echo { animation: echo-room-light 2.4s ease-in-out both; }
+  .splash:not([data-phase="waiting"]) .splash__author { animation: echo-room-reveal 1.61s 1.33s cubic-bezier(.33, 0, .67, 1) both; }
+}
+@keyframes echo-room-reveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes echo-room-light {
+  0%, 3.33% { opacity: 0; transform: translateX(-8.3px); }
+  42% { opacity: .42; transform: translateX(-6.2px); }
+  100% { opacity: 0; transform: none; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .splash .splash__author { width: min(89%, 224px); }
+}
 /* Interface cue: a thin, unfilled, perfectly round tap indicator. */
 .splash .splash__tap-hint {
   display: none; position: absolute; z-index: 4; left: 50%;

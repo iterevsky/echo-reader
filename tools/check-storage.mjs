@@ -5,4 +5,24 @@ const s=await import('../scripts/core/storage.js');const key='echo-reader-state-
 s.updateState({currentChapterId:'chapter-042',currentChapterNumber:42,readChapterIds:['chapter-001']});s.updateReaderSettings({fontSize:24,theme:'light'});assert.equal(s.getState().currentChapterNumber,42);pass('settings preserve reading progress');
 s.resetProgress();assert.equal(s.getState().currentChapterId,null);assert.equal(s.getState().readerSettings.fontSize,24);store.set(key,'corrupt');assert.equal(s.getState().currentChapterId,null);assert.deepEqual(s.getState().readChapterIds,[]);pass('corrupt primary does not resurrect intentionally reset progress');
 denied=true;const warn=console.warn;console.warn=()=>{};s.updateReaderSettings({fontSize:28});assert.equal(s.getState().readerSettings.fontSize,28);denied=false;s.updateReaderSettings({theme:'dark'});console.warn=warn;assert.equal(s.getState().readerSettings.fontSize,28);store.set(key,'corrupt');assert.equal(s.getState().readerSettings.fontSize,28);pass('volatile state survives quota and is mirrored after recovery');
+const earlier = s.nextPositionRevision();
+s.updateState({positionRevision: earlier, currentChapterId: 'chapter-058'});
+const later = s.nextPositionRevision();
+s.updateState({positionRevision: later, currentChapterId: 'chapter-059', lastScrollTop: 123});
+s.updateState({positionRevision: earlier, currentChapterId: 'chapter-058', lastScrollTop: 777});
+assert.equal(s.getState().currentChapterId, 'chapter-059');
+assert.equal(s.getState().lastScrollTop, 123);
+s.markChapterRead('chapter-058', earlier);
+assert.deepEqual(s.getState().readChapterIds, []);
+pass('delayed scroll and read marker cannot replace newer progress');
+
+const reset = s.resetProgress();
+for (const revision of [null, earlier, later, reset.positionRevision]) {
+  s.updateState({positionRevision: revision, currentChapterId: 'chapter-058'});
+  assert.equal(s.getState().currentChapterId, null);
+}
+s.updateState({positionRevision: s.nextPositionRevision(), currentChapterId: 'chapter-001'});
+assert.equal(s.getState().currentChapterId, 'chapter-001');
+assert.equal(s.getState().readerSettings.fontSize, 28);
+pass('reset wins over stale writes and allows a new, deliberate chapter choice');
 console.log('Total:',n);

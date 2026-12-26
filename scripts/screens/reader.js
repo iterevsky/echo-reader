@@ -1,6 +1,7 @@
 import {
   DEFAULT_READER_SETTINGS,
   getState,
+  nextPositionRevision,
   updateState,
   updateReaderSettings,
   resetReaderSettings,
@@ -33,6 +34,10 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
   const transitionDirection = root.querySelector('[data-transition-direction]');
   const transitionTitle = root.querySelector('[data-transition-title]');
   const settingInputs = [...root.querySelectorAll('[data-setting]')];
+  const rhythmButton = root.querySelector('[data-apply-rhythm]');
+  const layoutKeys = ['fontSize', 'lineHeight', 'paragraphSpacing', 'pageMargin', 'textWidth'];
+  const layoutOf = settings => Object.fromEntries(layoutKeys.map(key => [key, settings[key]]));
+  let layoutBeforeRhythm = null;
   const alignmentButtons = [...root.querySelectorAll('[data-alignment]')];
 
   const modeInput = root.querySelector('[data-reading-mode]');
@@ -75,19 +80,23 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     mutate();
     artistic.refreshDimensions();
     if(paged()) pager.layout(anchor); else if(anchor) restoreReadingAnchor(anchor);
+    observedScrollTop = scrollArea.scrollTop;
     artistic.schedule();
   });
 
   let chapters = [];
   let currentIndex = -1;
   let currentChapter = null;
+  let positionRevision = null;
+  let observedScrollTop = 0;
   let saveTimer = null;
   let controlsTimer = null;
   let transitionTimer = null;
   let chapterRequest = 0;
   let settingsOpen = false;
   let contentsSettings = false;
-  let previousFocusedElement = null;
+  const controls = root.querySelector('[data-reader-toolbar]');
+  let chapterAudio = false;
   let lastKnownAnchor = null;
   let resizeTimer = null;
   let touchStart = null;
@@ -282,13 +291,19 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     return true;
   }
 
-  function savePosition() {
+  function savePosition({ refresh = false } = {}) {
     if (contentsSettings || !currentChapter || restoringPosition || !root.classList.contains('is-active')) return;
 
+    // A hidden/closing tab can only flush a scroll it has not saved yet.
+    observedScrollTop = scrollArea.scrollTop;
+    if (!refresh && saveTimer === null) return;
+    window.clearTimeout(saveTimer);
+    saveTimer = null;
     const anchor = captureReadingAnchor() || lastKnownAnchor;
     if (anchor) lastKnownAnchor = anchor;
 
     updateState({
+      positionRevision,
       currentChapterId: currentChapter.id,
       currentChapterNumber: currentChapter.number,
       lastScrollTop: scrollArea.scrollTop,
@@ -302,7 +317,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     const last = textContainer.lastElementChild;
     const reachedEnd = paged() ? pager.atEnd() : last && last.getBoundingClientRect().bottom <= scrollArea.getBoundingClientRect().bottom + 18;
     if (reachedEnd) {
-      markChapterRead(currentChapter.id);
+      markChapterRead(currentChapter.id, positionRevision);
       onCurrentChapterChanged?.(currentChapter);
     }
     updateArchiveCueClearance();
@@ -334,6 +349,9 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     root.querySelector('[data-volume-label]').textContent=`${settings.audioVolume}%`;
 
     modeInput.value = settings.readingMode;
+    root.querySelector('#reading-hint').textContent = paged()
+      ? 'Касание у края листает страницу, в центре — открывает меню.'
+      : 'Листайте текст вверх и вниз. Коснитесь центра экрана, чтобы открыть меню.';
     animationInput.value = settings.pageAnimation;
     for(const input of artInputs){const k=input.dataset.artSetting;if(input.type==='checkbox')input.checked=settings[k]===true;else input.value=String(settings[k]);}
     root.querySelectorAll('[data-custom-art]').forEach(el=>el.hidden=settings.edition!=='custom');
@@ -344,6 +362,12 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     root.style.setProperty('--reader-page-margin', `${settings.pageMargin}px`);
     root.style.setProperty('--reader-text-width', `${settings.textWidth}px`);
     root.style.setProperty('--reader-text-align', settings.alignment);
+
+    const usingRhythm = layoutKeys.every(key => settings[key] === DEFAULT_READER_SETTINGS[key]);
+    if (!usingRhythm) layoutBeforeRhythm = null;
+    rhythmButton.disabled = usingRhythm && !layoutBeforeRhythm;
+    rhythmButton.textContent = layoutBeforeRhythm ? 'Вернуть прежнюю вёрстку'
+      : usingRhythm ? 'Выбран «Ритм книги»' : 'Применить «Ритм книги»';
 
     settingInputs.forEach((input) => {
       const key = input.dataset.setting;
@@ -378,12 +402,14 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
 
     if (controlsTimer !== null) window.clearTimeout(controlsTimer);
     controlsTimer = window.setTimeout(() => {
-      if (!document.activeElement?.closest('.reader-toolbar,.reader-footer')) root.classList.remove('controls-visible');
+      if (!controls.contains(document.activeElement)) root.classList.remove('controls-visible');
       controlsTimer = null;
     }, CONTROL_HIDE_DELAY);
   }
 
   function hideControls() {
+    // A swipe/scroll resumes reading even if a menu button still has keyboard focus.
+    if (!settingsOpen && controls.contains(document.activeElement)) scrollArea.focus({ preventScroll: true });
     root.classList.remove('controls-visible');
     if (controlsTimer !== null) {
       window.clearTimeout(controlsTimer);
@@ -398,12 +424,10 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     settingsOpen = true;
     artistic.setPaused(true);
     root.classList.add('settings-preview');
-    previousFocusedElement = document.activeElement;
     hideControls();
     settingsBackdrop.inert=false;
     scrollArea.inert=true;
-    root.querySelector('.reader-toolbar').inert=true;
-    root.querySelector('.reader-footer').inert=true;
+    controls.inert = true;
     selectTab('appearance');
     settingsBackdrop.classList.add('is-open');
     settingsBackdrop.setAttribute('aria-hidden', 'false');
@@ -417,20 +441,19 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if (!settingsOpen) return;
 
     settingsOpen = false;
+    layoutBeforeRhythm = null;
     artistic.setPaused(false);
     root.classList.remove('settings-preview');
     settingsBackdrop.classList.remove('is-open');
     settingsBackdrop.inert=true;
     scrollArea.inert=false;
-    root.querySelector('.reader-toolbar').inert=false;
-    root.querySelector('.reader-footer').inert=false;
+    controls.inert = false;
     settingsBackdrop.setAttribute('aria-hidden', 'true');
     savePosition();
 
-    if (previousFocusedElement instanceof HTMLElement) {
-      previousFocusedElement.focus({ preventScroll: true });
-    }
-    previousFocusedElement = null;
+    // The very next arrow/PageDown should reach the text. Contents has its own focus return.
+    if (!contentsSettings) scrollArea.focus({ preventScroll: true });
+    hideControls();
     if(!contentsSettings && getState().readerSettings.audioConsent===null)maybeConsent();
   }
 
@@ -447,7 +470,10 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     updateNavigationButtons();
   }
 
-  async function openChapter(chapter, { restorePosition = true, startAtEnd = false } = {}) {
+  async function openChapter(chapter, {
+    restorePosition = true, startAtEnd = false, passive = false,
+    revision = passive ? null : nextPositionRevision()
+  } = {}) {
     const index = chapters.findIndex((item) => item.id === chapter.id);
     if (index < 0) {
       throw new Error('Выбранная глава отсутствует в каталоге.');
@@ -507,6 +533,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if (saveTimer !== null) { window.clearTimeout(saveTimer); saveTimer = null; }
     currentIndex = index;
     currentChapter = chapter;
+    positionRevision = revision;
     root.classList.remove('archive-at-chapter-end');
     lastKnownAnchor = targetAnchor;
     showResumeCover=Boolean(mayRestore && targetAnchor && !targetAnchor.atStart && targetAnchor.artworkId!=='cover' && getState().readerSettings.reopen==='cover' && getState().readerSettings.edition!=='classic' && (getState().readerSettings.edition!=='custom'||getState().readerSettings.illustrations));
@@ -516,9 +543,12 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     titleHeading.hidden = true;
     textContainer.replaceChildren(...safeNodes);
     artistic.setActive(false);
+    clearTimeout(consentTimer);
+    chapterAudio = Boolean(metadata?.cover?.audio || metadata?.scenes?.some(scene => scene.audio));
     artistic.setChapter(chapter,metadata,getState().readerSettings);
 
     updateState({
+      positionRevision,
       currentChapterId: chapter.id,
       currentChapterNumber: chapter.number,
       lastScrollTop: targetPosition,
@@ -547,10 +577,9 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
         }
 
         artistic.setActive(true);
-        lastKnownAnchor = captureReadingAnchor();
         restoringPosition = false;
-        savePosition();
-        showControls();
+        savePosition({ refresh: true });
+        hideControls();
         markReadAtEnd();
     }
     return true;
@@ -558,10 +587,12 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
 
   function maybeConsent(){
     clearTimeout(consentTimer);
+    if (!chapterAudio || contentsSettings || settingsOpen || resumeDialog?.open) return;
     const prefs=getState().readerSettings;
     if(prefs.audioConsent!==null || prefs.edition==='classic' || (prefs.edition==='custom'&&!prefs.artSound) || !consent?.showModal)return;
     consentTimer=setTimeout(()=>{
-      if(!root.classList.contains('is-active')||settingsOpen||consent.open||getState().readerSettings.audioConsent!==null)return;
+      if (!root.classList.contains('is-active') || !chapterAudio || settingsOpen ||
+          document.querySelector('dialog[open]') || getState().readerSettings.audioConsent !== null) return;
       artistic.setPaused(true); consent.showModal();
     },2000);
   }
@@ -592,7 +623,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
       }else maybeConsent();
     }else maybeConsent();
     if (!resumeDialog?.open && !consent?.open) scrollArea.focus({preventScroll:true});
-    showControls();
+    hideControls();
   }
 
   function hide() {
@@ -627,7 +658,10 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if (isNavigating || index < 0 || index >= chapters.length || index === currentIndex) return;
     const target = chapters[index];
     const generation = ++moveGeneration;
+    const revision = nextPositionRevision();
     isNavigating = true;
+    clearTimeout(consentTimer);
+    hideControls();
     artistic.setPaused(true);
     previousButton.disabled = true;
     nextButton.disabled = true;
@@ -646,7 +680,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if (generation !== moveGeneration || !root.classList.contains('is-active')) return;
 
     try {
-      const opened = await openChapter(target, { restorePosition: false, startAtEnd });
+      const opened = await openChapter(target, { restorePosition: false, startAtEnd, revision });
       if (!opened || generation !== moveGeneration) return;
       requestAnimationFrame(() => {
         if (generation !== moveGeneration) return;
@@ -666,7 +700,13 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
       transitionLayer.classList.remove('is-visible');
       transitionLayer.setAttribute('aria-hidden', 'true');
     } finally {
-      if (generation === moveGeneration) { isNavigating = false; artistic.setPaused(false); updateNavigationButtons(); }
+      if (generation === moveGeneration) {
+        isNavigating = false;
+        artistic.setPaused(false);
+        updateNavigationButtons();
+        scrollArea.focus({ preventScroll: true });
+        maybeConsent();
+      }
     }
   }
 
@@ -683,15 +723,16 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
       if (anchor) restoreReadingAnchor(anchor);
       else scrollArea.scrollTop = 0;
     }
-    lastKnownAnchor = captureReadingAnchor() || anchor;
-    savePosition();artistic.schedule();
+    lastKnownAnchor = anchor;
+    savePosition({ refresh: true });artistic.schedule();
   }
 
   function turnPage(delta) {
     if (!paged() || settingsOpen || restoringPosition || isNavigating) return;
     hideControls();
     if (pager.turn(delta, getState().readerSettings.pageAnimation)) {
-      savePosition();
+      positionRevision = nextPositionRevision();
+      savePosition({ refresh: true });
       markReadAtEnd();
       artistic.resetIdle();artistic.schedule();setTimeout(()=>artistic.schedule(),300);
     } else {
@@ -725,8 +766,16 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if (event.target === settingsBackdrop) onSettingsClose?.();
   });
 
+  rhythmButton.addEventListener('click', () => {
+    const layout = layoutBeforeRhythm || layoutOf(DEFAULT_READER_SETTINGS);
+    layoutBeforeRhythm = layoutBeforeRhythm ? null : layoutOf(getState().readerSettings);
+    applyLiveSettings(() => updateReaderSettings(layout));
+  });
+
   settingsResetButton.addEventListener('click', () => {
-    if(window.confirm('Вернуть настройки к значениям по умолчанию? Место чтения сохранится.'))applyLiveSettings(resetReaderSettings);
+    if (!window.confirm('Вернуть настройки к значениям по умолчанию? Место чтения сохранится.')) return;
+    layoutBeforeRhythm = null;
+    applyLiveSettings(resetReaderSettings);
   });
 
   root.querySelector('[data-settings-density]').addEventListener('change',event=>onDensityChange?.(event.target.value));
@@ -740,19 +789,27 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     });
   });
 
-  root.addEventListener('focusin', event => {
-    if (!settingsOpen && event.target.closest('.reader-toolbar,.reader-footer')) showControls();
-  });
-  root.addEventListener('focusout', event => {
-    if (!settingsOpen && event.target.closest('.reader-toolbar,.reader-footer')) showControls();
+  controls.addEventListener('focusin', showControls);
+  controls.addEventListener('focusout', event => {
+    if (!settingsOpen && !controls.contains(event.relatedTarget)) showControls();
   });
   document.addEventListener('keydown', (event) => {
     if (!root.classList.contains('is-active') || consent?.open || resumeDialog?.open || document.querySelector('[data-archive-dialog][open]')) return;
+    if (!settingsOpen && event.key === 'Escape' && root.classList.contains('controls-visible')) {
+      event.preventDefault();
+      hideControls();
+      return;
+    }
     if (!settingsOpen && event.target === scrollArea && !event.altKey && !event.ctrlKey && !event.metaKey) {
       if (paged() && ['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(event.key)) {
         event.preventDefault(); turnPage(['ArrowRight','PageDown'].includes(event.key)?1:-1); return;
       }
-      if (event.key === 'Enter') { event.preventDefault(); showControls(); return; }
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (root.classList.contains('controls-visible')) hideControls();
+        else showControls();
+        return;
+      }
     }
     if(event.key==='Tab' && settingsOpen){
       const items=[...settingsBackdrop.querySelectorAll('button,input,select')].filter(e=>!e.disabled&&e.getClientRects().length);
@@ -766,15 +823,17 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
 
   scrollArea.addEventListener('scroll', () => {
     if (contentsSettings || paged() || restoringPosition || !root.classList.contains('is-active')) return;
+    // Restoring an anchor also dispatches scroll, but is not a new reading action.
+    if (settingsOpen || resizeTimer !== null || observedScrollTop === scrollArea.scrollTop) return;
+    observedScrollTop = scrollArea.scrollTop;
+    positionRevision = nextPositionRevision();
     if (currentChapter?.id==='chapter-079' && root.classList.contains('archive-at-chapter-end')) updateArchiveCueClearance();
-    if (!settingsOpen && root.classList.contains('controls-visible') && !document.activeElement?.closest('.reader-toolbar,.reader-footer')) hideControls();
+    if (!settingsOpen && root.classList.contains('controls-visible')) hideControls();
     if (saveTimer !== null) window.clearTimeout(saveTimer);
 
     saveTimer = window.setTimeout(() => {
-      lastKnownAnchor = captureReadingAnchor() || lastKnownAnchor;
       savePosition();
       markReadAtEnd();
-      saveTimer = null;
     }, SAVE_DELAY);
   }, { passive: true });
 
@@ -864,9 +923,6 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') savePosition();
   });
-  window.setInterval(() => {
-    if (currentChapter && root.classList.contains('is-active')) savePosition();
-  }, 15000);
 
   applyReaderSettings(getState().readerSettings || DEFAULT_READER_SETTINGS);
 

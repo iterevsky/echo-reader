@@ -88,26 +88,29 @@
 @media (prefers-reduced-motion: reduce) {
   .echo-archive, .echo-archive * {animation: none !important; transition: none !important;}
 }
-.reader-footer .archive-cue {font-size:clamp(11px, 2.75vw, 13px); padding-inline:7px; white-space:normal;}
-@media (max-width: 620px) {
-  .reader-footer.reader-footer--archive {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px;}
-  .reader-footer.reader-footer--archive button {min-width:0;}
-  .reader-footer.reader-footer--archive .archive-cue {
-    order:-1; grid-column:1 / -1; justify-self:center; min-height:32px; padding-block:3px;
-  }
+.reader-footer .archive-cue {
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding-inline: 18px;
+  min-height: 44px;
+  border-color: #b5947080;
 }
 
-
-/* The post-chapter cue must remain discoverable with reading controls hidden.
-   Leave all other controls, layouts and chapter content alone. */
-.reader-screen.is-active.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive {
-  opacity:1; visibility:visible; pointer-events:none; transform:none;
-  background:none; transition:none;
+/* В конце 79-й главы после скрытия меню остаётся только ссылка на видео.
+   Меняем прозрачность кнопок, сохраняя их доступность по Tab. */
+.reader-screen.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive:not(:focus-within) {
+  opacity: 1;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: none;
 }
-.reader-screen.is-active.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive > :not(.archive-cue) {
-  visibility:hidden; pointer-events:none;
+.reader-screen.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive:not(:focus-within) > :not(.archive-cue) {
+  opacity: 0;
 }
-.reader-screen.is-active.archive-at-chapter-end:not(.controls-visible):not(.settings-preview) .reader-footer--archive > .archive-cue {
-  visibility:visible; pointer-events:auto; min-height:42px;
-  background:var(--color-background); color:var(--color-text);
+.reader-screen.archive-at-chapter-end .archive-cue {
+  pointer-events: auto;
+  background: var(--color-background);
+  color: var(--color-text);
 }
