@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-19-20261226",
+  "build": "echo-shell-editor-20261227T191458Z-f9357520",
   "files": [
     {
       "file": "index.html",
-      "sha256": "d7382a2ab299816c71537c1e482f018bab3d197dfb46ca5d4fdd569bcefeadd5",
-      "bytes": 51960
+      "sha256": "9df91def936d6446c20cdf135382ae8d03d877576af0074214a7d2df0c7cb0a8",
+      "bytes": 51981
     },
     {
       "file": "manifest.webmanifest",
@@ -183,7 +183,7 @@
     },
     {
       "file": "data/chapters-manifest.json",
-      "sha256": "42a958101a7bab4ca1bf9b4f83951977f008337b0054c2aa5b5ee376aa4aff22",
+      "sha256": "d1e5000459d2c08fd5c40bd084f657691a54474359154fc240273726fc01d2fc",
       "bytes": 42199
     },
     {
