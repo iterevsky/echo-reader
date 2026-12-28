@@ -623,6 +623,13 @@
       "title": "Первомай мы решили встретить в горсаду",
       "file": "data/chapters/089.html",
       "artwork": "data/artwork/089.json"
+    },
+    {
+      "id": "chapter-090",
+      "number": 90,
+      "title": "— Ярослав, подожди, пожалуйста!",
+      "file": "data/chapters/090.html",
+      "artwork": "data/artwork/090.json"
     }
   ]
 }

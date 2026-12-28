@@ -1,9 +1,9 @@
 {
-  "build": "echo-shell-editor-20261228T174142Z-090a5dd9",
+  "build": "echo-shell-editor-20261228T221125Z-bf0160b8",
   "files": [
     {
       "file": "index.html",
-      "sha256": "ccf471f478ddbfece3d6e93ba5436dd102ab421a27afa614021cec98c0b372ad",
+      "sha256": "8780dbfd58acc5ac7c056d84dedee8c157935a2e9426407fee7730a724c5e53b",
       "bytes": 51981
     },
     {
@@ -178,13 +178,13 @@
     },
     {
       "file": "data/chapters.json",
-      "sha256": "28f2b17de4e112cd7d66cab065c4a3ed14cc7529e60570b6f5d7acf36f8952dd",
-      "bytes": 22114
+      "sha256": "5b493e35a85caddd40168f76610ff7f37bf070fc2630fb4527e0a2837a33f57b",
+      "bytes": 22331
     },
     {
       "file": "data/chapters-manifest.json",
-      "sha256": "c552537a540ef11a448214ebade933cb567d59e164e8cac9da1fe1d8f34e9569",
-      "bytes": 43318
+      "sha256": "9055e4e98a40b7addc6304bef7665d28051b6434aa10c3857a1e692620a7ceda",
+      "bytes": 43965
     },
     {
       "file": "assets/images/splash-original.png",

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "chapter": "chapter-090",
+  "cover": {
+    "mood": "neutral",
+    "effects": [
+      "V01",
+      "V04",
+      "V05"
+    ],
+    "afterReveal": "animate",
+    "image": "assets/illustrations/090-cover-2ab187c49a41.png"
+  },
+  "scenes": []
+}
