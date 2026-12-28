@@ -616,6 +616,13 @@
       "title": "Вчера, когда мы расходились",
       "file": "data/chapters/088.html",
       "artwork": "data/artwork/088.json"
+    },
+    {
+      "id": "chapter-089",
+      "number": 89,
+      "title": "Первомай мы решили встретить в горсаду",
+      "file": "data/chapters/089.html",
+      "artwork": "data/artwork/089.json"
     }
   ]
 }
