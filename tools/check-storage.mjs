@@ -25,4 +25,26 @@ s.updateState({positionRevision: s.nextPositionRevision(), currentChapterId: 'ch
 assert.equal(s.getState().currentChapterId, 'chapter-001');
 assert.equal(s.getState().readerSettings.fontSize, 28);
 pass('reset wins over stale writes and allows a new, deliberate chapter choice');
+// Даже свежая прокрутка не является новым выбором главы после сброса.
+const former = s.getState().resetRevision;
+const cleared = s.resetProgress();
+s.updateState({positionRevision: s.nextPositionRevision(), currentChapterId: 'chapter-001', lastScrollTop: 875}, former);
+assert.deepEqual(s.getState(), cleared);
+const chosen = s.updateState({positionRevision: s.nextPositionRevision(), currentChapterId: 'chapter-001',
+  lastScrollTop: 611}, cleared.resetRevision);
+assert.equal(chosen.lastScrollTop, 611);
+s.updateState({positionRevision: s.nextPositionRevision(), currentChapterId: 'chapter-001', lastScrollTop: 777}, former);
+s.markChapterRead('chapter-001', chosen.positionRevision, former);
+assert.deepEqual(s.getState(), chosen);
+pass('pre-reset scroll and read marker cannot replace a fresh selection of the same chapter');
+
+// Код старого выпуска переписал обе известные ему записи без номера сброса.
+const legacy = JSON.stringify({...chosen, resetRevision: undefined, currentChapterId:'chapter-002',
+  lastScrollTop:875, positionRevision:s.nextPositionRevision()});
+store.set(key, legacy);
+store.set(key+'-backup', legacy);
+assert.deepEqual(s.getState(), chosen);
+assert.deepEqual(JSON.parse(store.get(key)), chosen);
+assert.deepEqual(JSON.parse(store.get(key+'-backup')), chosen);
+pass('post-reset snapshot survives a legacy tab writing both v1 copies');
 console.log('Total:',n);

@@ -643,3 +643,37 @@
   .echo-art--cover[data-mood="neutral"] .echo-art__picture img { filter:brightness(var(--art-base-brightness)) saturate(var(--art-base-saturation))!important; }
   .echo-art__picture::after { animation:none!important; opacity:0!important; }
 }
+
+/* Вне полосы набора, без своей области нажатия и без влияния на пагинацию. */
+.reader-menu-hint {
+  position: absolute;
+  z-index: 3;
+  bottom: max(5%, calc(env(safe-area-inset-bottom) + 12px));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: calc(100% - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));
+  padding: 9px 15px;
+  pointer-events: none;
+  user-select: none;
+  text-align: center;
+  text-wrap: balance;
+  font: 14px/1.4 Arial, sans-serif;
+  color: #f7eddd;
+  background: #1c1917e8;
+  border-radius: 5px;
+}
+[data-echo-theme="light"] .reader-menu-hint { color: #392f28; background: #faf6eef5; }
+.reader-screen[data-reading-mode="scroll"]:not(:has(.has-frontispiece)) .reader-menu-hint {
+  top: max(10px, calc(env(safe-area-inset-top) + 6px));
+  bottom: auto;
+}
+
+/* В классическом режиме страниц используем зазор между номером и текстом. */
+.reader-screen[data-reading-mode="pages"]:not(:has(.has-frontispiece)) .reader-menu-hint {
+  top: calc(max(var(--reader-page-margin), env(safe-area-inset-top) + 12px) + 15px);
+  bottom: auto;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 1.15;
+}

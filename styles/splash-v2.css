@@ -85,9 +85,13 @@
 /* Interface cue: a thin, unfilled, perfectly round tap indicator. */
 .splash .splash__tap-hint {
   display: none; position: absolute; z-index: 4; left: 50%;
-  top: min(84%, calc(100% - env(safe-area-inset-bottom) - 50px));
+  /* Оставить место для подписи даже при максимальном радиусе пульсации.
+     Анимация из reader.css управляет transform, поэтому центрируем отдельно. */
+  top: min(84%, calc(100% - max(3.5%, env(safe-area-inset-bottom) + 12px) - 120px));
+  margin-left: 0;
+  translate: -50% -50%;
   width: 68px; height: 68px;
-  transform: translate(-50%, -50%); pointer-events: none;
+  transform: none; pointer-events: none;
   background: transparent;
 }
 .splash[data-phase="waiting"] .splash__tap-hint:not([hidden]) { display: block; }
@@ -128,3 +132,21 @@
   .splash, .splash .splash__photo, .splash .splash__scene, .splash .splash__image, .splash .splash__title, .splash .splash__light, .splash .splash__shadow, .splash .splash__shade { animation: none !important; transition: none !important; transform: none; }
   .splash .splash__ripples { display: none; }
 }
+
+/* Подпись относится к полноэкранной кнопке и не пульсирует вместе с кольцом. */
+.splash__command {
+  position: absolute;
+  left: 50%;
+  bottom: max(3.5%, calc(env(safe-area-inset-bottom) + 12px));
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  white-space: nowrap;
+  font: 400 clamp(16px, 2.1svh, 19px)/1.3 Georgia, "Times New Roman", serif;
+  letter-spacing: .025em;
+  color: #fff4dc;
+  text-shadow: 0 1px 3px #16120e;
+  background: #191612ab;
+  border-radius: 3px;
+  pointer-events: none;
+}
+.splash__tap-zone:disabled .splash__command { display: none; }

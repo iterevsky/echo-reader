@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-editor-20261228T221125Z-bf0160b8",
+  "build": "echo-shell-19-2-20261229-r1",
   "files": [
     {
       "file": "index.html",
-      "sha256": "8780dbfd58acc5ac7c056d84dedee8c157935a2e9426407fee7730a724c5e53b",
-      "bytes": 51981
+      "sha256": "ce2c15ce521123d818f3fc11de9cb0eed00c2e0640c9a2002f0d65caca1870dc",
+      "bytes": 52026
     },
     {
       "file": "manifest.webmanifest",
@@ -58,8 +58,8 @@
     },
     {
       "file": "styles/splash-v2.css",
-      "sha256": "2c1d5a85d2f4a57b2e5c2b42fa63e516f89d3e0a1f00a275909268cd7e541d92",
-      "bytes": 7283
+      "sha256": "6fdaca258c2fb8f982a48dd95ff2f56164dc53363b0d6542e1c94ae73d54f113",
+      "bytes": 8211
     },
     {
       "file": "styles/contents.css",
@@ -68,8 +68,8 @@
     },
     {
       "file": "styles/reader.css",
-      "sha256": "2045447c70c3ba3ec5fddd783d4f25e00d6bfa1b89d4456bb64b988b2f5654d2",
-      "bytes": 27931
+      "sha256": "ff95b62fc46b92a3cfb4e7aafa084cf5c2d7f78cc819ecb49f109615d2c598b5",
+      "bytes": 29198
     },
     {
       "file": "styles/settings.css",
@@ -108,8 +108,8 @@
     },
     {
       "file": "scripts/core/app.js",
-      "sha256": "d686529a36b3dc77697f47f795a094e65763ed13b0db81d5c6da21d5eb02cc3a",
-      "bytes": 17981
+      "sha256": "002b0a1858f7b33c5705c636432c0feada3b891e9c77e3312e0b3b45f11391b3",
+      "bytes": 18506
     },
     {
       "file": "scripts/core/splash-v2.js",
@@ -118,13 +118,13 @@
     },
     {
       "file": "scripts/core/storage.js",
-      "sha256": "5efec467fdf53d64f1843325e1e928fc44386cf475477576bb76cb82255a6bb7",
-      "bytes": 8882
+      "sha256": "45fa47af7aeba04d913a4dce9386c91432f9193981ad8751e42f9aaf75bbc3e5",
+      "bytes": 11044
     },
     {
       "file": "scripts/core/navigation.js",
-      "sha256": "cd748152f77a97d50ccdd304dd4a52d159fe6dc384f118306a2d51d33aef913c",
-      "bytes": 1498
+      "sha256": "8b69b0c58b1fddf7efd961bf971ee7c7674d3b8fdedfd7fea8ddaf2c83f65e36",
+      "bytes": 1714
     },
     {
       "file": "scripts/core/anchors.js",
@@ -173,8 +173,8 @@
     },
     {
       "file": "scripts/screens/reader.js",
-      "sha256": "73993c750fe16be35e668aaa01ec1bd349044208ec777098565b829235d337ac",
-      "bytes": 41257
+      "sha256": "11dfd40aa6bdf73cc1ec157bdc3619094fdecb6aa8f105122b2b4a8d391c9633",
+      "bytes": 43420
     },
     {
       "file": "data/chapters.json",

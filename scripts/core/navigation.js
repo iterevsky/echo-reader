@@ -7,13 +7,14 @@ export function parseRoute(value) {
   if (!route || route.version !== 1 || !SCREENS.has(route.screen)) return null;
   if (['reader', 'settings'].includes(route.screen) &&
       (typeof route.chapterId !== 'string' || !route.chapterId)) return null;
-  return { screen: route.screen, chapterId: route.chapterId || null };
+  const resetRevision = Number.isSafeInteger(route.resetRevision) ? route.resetRevision : 0;
+  return { screen: route.screen, chapterId: route.chapterId || null, resetRevision };
 }
 
 export function createNavigation(onPop, host = window) {
   const history = host.history;
-  const write = (method, screen, chapterId = null) => {
-    const value = { ...history.state, [KEY]: { version: 1, screen, chapterId } };
+  const write = (method, screen, chapterId = null, resetRevision = parseRoute(history.state)?.resetRevision ?? 0) => {
+    const value = { ...history.state, [KEY]: { version: 1, screen, chapterId, resetRevision } };
     if (!parseRoute(value)) throw new Error('Invalid ECHO route');
     history[method](value, '');
   };
@@ -24,7 +25,7 @@ export function createNavigation(onPop, host = window) {
   return {
     initial,
     current: () => parseRoute(history.state),
-    push: (screen, chapterId) => write('pushState', screen, chapterId),
+    push: (screen, chapterId, resetRevision) => write('pushState', screen, chapterId, resetRevision),
     replace: (screen, chapterId) => write('replaceState', screen, chapterId),
     back: () => history.back(),
     destroy: () => host.removeEventListener('popstate', listener)

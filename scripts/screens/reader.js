@@ -14,6 +14,7 @@ import { fetchEditionFile } from '../core/offline.js';
 import { createPagination } from '../core/pagination.js';
 
 const CONTROL_HIDE_DELAY = 3800;
+const MENU_HINT_KEY = 'echo-reader-menu-hint-v1';
 const SAVE_DELAY = 280;
 const SWIPE_THRESHOLD = 78;
 const TRANSITION_DELAY = 430;
@@ -78,6 +79,8 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     if(contentsSettings||!currentChapter||restoringPosition){mutate();return;}
     const anchor=captureReadingAnchor()||lastKnownAnchor;
     mutate();
+    // Если иллюстрация не загрузилась, на её месте может оказаться текст.
+    if (root.querySelector('.echo-art--cover.is-missing')) dismissMenuHint();
     artistic.refreshDimensions();
     if(paged()) pager.layout(anchor); else if(anchor) restoreReadingAnchor(anchor);
     observedScrollTop = scrollArea.scrollTop;
@@ -88,6 +91,9 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
   let currentIndex = -1;
   let currentChapter = null;
   let positionRevision = null;
+  // Действует до явного выбора из содержания. Листание и переходы между
+  // соседними главами сохраняют привязку к исходному выбору.
+  let chapterResetRevision = 0;
   let observedScrollTop = 0;
   let saveTimer = null;
   let controlsTimer = null;
@@ -96,6 +102,9 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
   let settingsOpen = false;
   let contentsSettings = false;
   const controls = root.querySelector('[data-reader-toolbar]');
+  const menuHint = root.querySelector('.reader-menu-hint');
+  let hintTimer = null;
+  let hintShown = false;
   let chapterAudio = false;
   let lastKnownAnchor = null;
   let resizeTimer = null;
@@ -308,7 +317,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
       currentChapterNumber: currentChapter.number,
       lastScrollTop: scrollArea.scrollTop,
       readingAnchor: anchor
-    });
+    }, chapterResetRevision);
   }
 
   function markReadAtEnd() {
@@ -317,7 +326,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     const last = textContainer.lastElementChild;
     const reachedEnd = paged() ? pager.atEnd() : last && last.getBoundingClientRect().bottom <= scrollArea.getBoundingClientRect().bottom + 18;
     if (reachedEnd) {
-      markChapterRead(currentChapter.id, positionRevision);
+      markChapterRead(currentChapter.id, positionRevision, chapterResetRevision);
       onCurrentChapterChanged?.(currentChapter);
     }
     updateArchiveCueClearance();
@@ -395,9 +404,33 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     return String(Math.round(Number(value)));
   }
 
+  // Служебная подсказка не входит в текст, историю переходов или профиль чтения.
+  function offerMenuHint() {
+    if (hintShown || document.hidden || document.querySelector('dialog[open]') ||
+        root.querySelector('.echo-art--cover.is-missing')) return;
+    try {
+      if (localStorage.getItem(MENU_HINT_KEY)) return;
+      localStorage.setItem(MENU_HINT_KEY, '1');
+    } catch { /* При запрете записи ограничиваем показ текущим сеансом. */ }
+    hintShown = true;
+    menuHint.hidden = false;
+    menuHint.textContent = matchMedia('(pointer: coarse)').matches
+      ? 'Коснитесь центра экрана, чтобы увидеть панель с настройками.'
+      : 'Нажмите в центре экрана, чтобы увидеть панель с настройками.';
+    hintTimer = window.setTimeout(dismissMenuHint, 6000);
+  }
+
+  function dismissMenuHint() {
+    if (hintTimer === null) return;
+    window.clearTimeout(hintTimer);
+    hintTimer = null;
+    menuHint.hidden = true;
+  }
+
   function showControls() {
     if (settingsOpen) return;
 
+    dismissMenuHint();
     root.classList.add('controls-visible');
 
     if (controlsTimer !== null) window.clearTimeout(controlsTimer);
@@ -408,6 +441,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
   }
 
   function hideControls() {
+    dismissMenuHint();
     // A swipe/scroll resumes reading even if a menu button still has keyboard focus.
     if (!settingsOpen && controls.contains(document.activeElement)) scrollArea.focus({ preventScroll: true });
     root.classList.remove('controls-visible');
@@ -472,7 +506,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
 
   async function openChapter(chapter, {
     restorePosition = true, startAtEnd = false, passive = false,
-    revision = passive ? null : nextPositionRevision()
+    resetRevision = chapterResetRevision, revision = passive ? null : nextPositionRevision()
   } = {}) {
     const index = chapters.findIndex((item) => item.id === chapter.id);
     if (index < 0) {
@@ -534,6 +568,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     currentIndex = index;
     currentChapter = chapter;
     positionRevision = revision;
+    chapterResetRevision = resetRevision;
     root.classList.remove('archive-at-chapter-end');
     lastKnownAnchor = targetAnchor;
     showResumeCover=Boolean(mayRestore && targetAnchor && !targetAnchor.atStart && targetAnchor.artworkId!=='cover' && getState().readerSettings.reopen==='cover' && getState().readerSettings.edition!=='classic' && (getState().readerSettings.edition!=='custom'||getState().readerSettings.illustrations));
@@ -553,7 +588,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
       currentChapterNumber: chapter.number,
       lastScrollTop: targetPosition,
       readingAnchor: targetAnchor
-    });
+    }, chapterResetRevision);
     onCurrentChapterChanged?.(chapter);
 
     root.inert = false;
@@ -593,6 +628,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     consentTimer=setTimeout(()=>{
       if (!root.classList.contains('is-active') || !chapterAudio || settingsOpen ||
           document.querySelector('dialog[open]') || getState().readerSettings.audioConsent !== null) return;
+      dismissMenuHint();
       artistic.setPaused(true); consent.showModal();
     },2000);
   }
@@ -603,7 +639,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
   consent?.querySelectorAll('[data-audio-choice]').forEach(b=>b.addEventListener('click',()=>chooseAudio(b.dataset.audioChoice==='yes')));
   consent?.addEventListener('cancel',event=>{event.preventDefault();chooseAudio(false);});
 
-  function show() {
+  function show({ firstEntry = false } = {}) {
     root.inert = false;
     root.setAttribute('aria-hidden', 'false');
     root.classList.add('is-active');
@@ -624,6 +660,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     }else maybeConsent();
     if (!resumeDialog?.open && !consent?.open) scrollArea.focus({preventScroll:true});
     hideControls();
+    if (firstEntry) offerMenuHint();
   }
 
   function hide() {
@@ -828,6 +865,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     observedScrollTop = scrollArea.scrollTop;
     positionRevision = nextPositionRevision();
     if (currentChapter?.id==='chapter-079' && root.classList.contains('archive-at-chapter-end')) updateArchiveCueClearance();
+    dismissMenuHint();
     if (!settingsOpen && root.classList.contains('controls-visible')) hideControls();
     if (saveTimer !== null) window.clearTimeout(saveTimer);
 
@@ -921,7 +959,10 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
 
   window.addEventListener('pagehide', savePosition);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') savePosition();
+    if (document.visibilityState === 'hidden') {
+      dismissMenuHint();
+      savePosition();
+    }
   });
 
   applyReaderSettings(getState().readerSettings || DEFAULT_READER_SETTINGS);
@@ -939,6 +980,7 @@ export function createReaderScreen(root, { onBack, onCurrentChapterChanged, onSe
     setArchiveOpen: open => {
       if (!root.classList.contains('is-active')) return;
       clearTimeout(consentTimer);
+      if (open) dismissMenuHint();
       artistic.setPaused(open);
       if (!open) maybeConsent();
     },

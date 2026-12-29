@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="echo-build" content="echo-shell-editor-20261228T221125Z-bf0160b8">
+  <meta name="echo-build" content="echo-shell-19-2-20261229-r1">
   <meta name="theme-color" content="#111111">
   <meta name="description" content="ЭХО. Интерактивное книжное издание.">
   <link rel="manifest" href="./manifest.webmanifest?v=6">
@@ -81,8 +81,7 @@
         class="splash__tap-zone"
         type="button"
         data-splash-action
-        aria-label="Показать название книги"
-      ></button>
+      ><span class="splash__command">Открыть книгу</span></button>
     </section>
 
     <!-- Настоящее оглавление -->
@@ -201,6 +200,8 @@
           <p class="reader-end-note" aria-hidden="true">· · ·</p>
         </article>
       </div>
+
+      <div class="reader-menu-hint" role="status" hidden></div>
 
       <footer class="reader-footer" data-reader-toolbar aria-label="Управление чтением">
         <button class="reader-contents-button" type="button" data-reader-back>Содержание</button>

@@ -1,5 +1,8 @@
 const STORAGE_KEY = 'echo-reader-state-v1';
 const BACKUP_KEY = 'echo-reader-state-v1-backup';
+// Старые выпуски при записи теряют незнакомые поля. После первого сброса
+// сохраняем также снимок, который уже открытая версия 19/19.1 не перезапишет.
+const RESET_STATE_KEY = 'echo-reader-state-after-reset-v1';
 // Current session remains usable if persistent storage is denied or full.
 let volatileState = null;
 
@@ -28,6 +31,7 @@ const DEFAULT_STATE = {
   density: 'normal',
   contentsScrollTop: 0,
   positionRevision: 0,
+  resetRevision: 0,
   currentChapterId: null,
   currentChapterNumber: null,
   lastScrollTop: 0,
@@ -106,6 +110,8 @@ function normalizeState(value) {
     contentsScrollTop: Number.isFinite(source.contentsScrollTop)
       ? Math.max(0, source.contentsScrollTop)
       : 0,
+    resetRevision: Number.isSafeInteger(source.resetRevision) && source.resetRevision > 0
+      ? source.resetRevision : 0,
     positionRevision: Number.isSafeInteger(source.positionRevision) && source.positionRevision > 0
       ? source.positionRevision : 0,
     currentChapterId: typeof source.currentChapterId === 'string'
@@ -134,13 +140,38 @@ function parseStoredValue(raw) {
   }
 }
 
+// Вкладка со старым кодом может одновременно затереть обе записи v1.
+// Восстанавливаем их из последнего снимка после сброса и при холодном старте.
+function readPrimary() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  const primary = parseStoredValue(raw);
+  const saved = localStorage.getItem(RESET_STATE_KEY);
+  if (!saved || saved === raw) return primary;
+  const snapshot = parseStoredValue(saved);
+  if (!snapshot?.resetRevision || (primary && primary.resetRevision >= snapshot.resetRevision)) return primary;
+  try {
+    localStorage.setItem(STORAGE_KEY, saved);
+    localStorage.setItem(BACKUP_KEY, saved);
+  } catch (error) {
+    console.warn('ЭХО: не удалось восстановить копии после сброса.', error);
+  }
+  return snapshot;
+}
+
+globalThis.addEventListener?.('storage', event => {
+  if (event.key === STORAGE_KEY && event.newValue && !parseStoredValue(event.newValue)?.resetRevision) {
+    getState();
+  }
+});
+
 export function getState() {
   try {
-    const rawPrimary = localStorage.getItem(STORAGE_KEY);
-    const primary = parseStoredValue(rawPrimary);
+    const primary = readPrimary();
     // After a failed write, another tab may still have advanced or reset the book.
     if (volatileState) {
-      if (!primary || primary.positionRevision <= volatileState.positionRevision) return normalizeState(volatileState);
+      if (!primary || primary.resetRevision < volatileState.resetRevision ||
+          (primary.resetRevision === volatileState.resetRevision &&
+           primary.positionRevision <= volatileState.positionRevision)) return normalizeState(volatileState);
       volatileState = null;
     }
     if (primary) return primary;
@@ -178,8 +209,10 @@ export function nextPositionRevision() {
   return Math.max(Date.now(), getState().positionRevision + 1);
 }
 
-export function updateState(patch) {
+export function updateState(patch, expectedReset) {
   const current = getState();
+  // Новое событие прокрутки может иметь более свежую дату, чем сам сброс.
+  if (expectedReset !== undefined && expectedReset !== current.resetRevision) return current;
   const revision = patch.positionRevision;
   if (revision !== undefined) {
     if (revision === null || revision < current.positionRevision) return current;
@@ -193,6 +226,10 @@ export function updateState(patch) {
     const serialized = JSON.stringify(next);
     localStorage.setItem(STORAGE_KEY, serialized);
     volatileState = null;
+    if (next.resetRevision) {
+      try { localStorage.setItem(RESET_STATE_KEY, serialized); }
+      catch (error) { console.warn('ЭХО: снимок после сброса не сохранён.', error); }
+    }
     // Mirror the latest confirmed state, not the state before a deliberate reset.
     try { localStorage.setItem(BACKUP_KEY, serialized); }
     catch (error) { console.warn('ЭХО: резервная копия не сохранена.', error); }
@@ -218,7 +255,7 @@ export function resetReaderSettings() {
   return updateState({ readerSettings: { ...DEFAULT_READER_SETTINGS, audioConsent: getState().readerSettings.audioConsent === null ? null : false } });
 }
 
-export function markChapterRead(chapterId, revision) {
+export function markChapterRead(chapterId, revision, expectedReset) {
   if (typeof chapterId !== 'string' || !chapterId) return getState();
   const state = getState();
   if (revision !== undefined && (revision !== state.positionRevision || chapterId !== state.currentChapterId)) return state;
@@ -226,11 +263,12 @@ export function markChapterRead(chapterId, revision) {
 
   return updateState({
     readChapterIds: [...state.readChapterIds, chapterId]
-  });
+  }, expectedReset);
 }
 
 // Separate from resetReaderSettings: never remove reader preferences.
 export function resetProgress() {
-  return updateState({ positionRevision: nextPositionRevision(), currentChapterId: null, currentChapterNumber: null,
+  const revision = nextPositionRevision();
+  return updateState({ positionRevision: revision, resetRevision: revision, currentChapterId: null, currentChapterNumber: null,
     lastScrollTop: 0, readingAnchor: null, readChapterIds: [], contentsScrollTop: 0 });
 }

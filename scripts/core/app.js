@@ -22,6 +22,7 @@ import { createReaderScreen } from '../screens/reader.js';
     return;
   }
 
+  const tapCommand = tapButton.querySelector('.splash__command');
   const splashEffects = createSplashEffects(splash, tapButton);
   let phase = 'waiting';
   let archive;
@@ -168,11 +169,13 @@ import { createReaderScreen } from '../screens/reader.js';
     const epoch = ++navigationEpoch;
     openingChapter = true;
     try {
-      const opened = await reader.openChapter(chapter, { restorePosition: true });
+      const { currentChapterId, readChapterIds, resetRevision } = getState();
+      const firstEntry = !currentChapterId && !readChapterIds.length;
+      const opened = await reader.openChapter(chapter, { restorePosition: true, resetRevision });
       if (!opened || epoch !== navigationEpoch) return;
-      navigation.push('reader', chapter.id);
+      navigation.push('reader', chapter.id, resetRevision);
       contents.hide();
-      reader.show();
+      reader.show({ firstEntry });
       phase = 'reading';
     } catch (error) {
       if (epoch === navigationEpoch) { reader.hide(); contents.show(); showNavigationError(error); }
@@ -235,7 +238,7 @@ import { createReaderScreen } from '../screens/reader.js';
     splash.querySelector('.splash__tap-hint')?.removeAttribute('hidden');
     title.setAttribute('aria-hidden', 'true');
     tapButton.disabled = false;
-    tapButton.setAttribute('aria-label', 'Показать название книги');
+    tapCommand.textContent = 'Открыть книгу';
     phase = 'waiting';
     splashEffects.start();
   }
@@ -247,6 +250,11 @@ import { createReaderScreen } from '../screens/reader.js';
       if(route.screen==='reader'){navigation.back();return;}
       resettingProgress=false;
       if(route.screen!=='contents'){navigation.replace('contents');route={screen:'contents'};}
+    }
+    // Восстановление истории не считается новым выбором главы.
+    if (['reader', 'settings'].includes(route.screen) && route.resetRevision !== getState().resetRevision) {
+      navigation.replace('contents');
+      route = { screen: 'contents' };
     }
     if (route.screen === 'archive') { reader.setArchiveOpen(true);archive.show();return; }
     const returningFromArchive = archive.isOpen();
@@ -294,7 +302,9 @@ import { createReaderScreen } from '../screens/reader.js';
       }
       const selected = chapters.find(item => item.id === route.chapterId);
       if (!selected) throw new Error('Глава отсутствует в каталоге.');
-      const opened = await reader.openChapter(selected, { restorePosition: true, passive: route === navigation.initial });
+      const opened = await reader.openChapter(selected, {
+        restorePosition: true, passive: route === navigation.initial, resetRevision: route.resetRevision
+      });
       if (!opened || epoch !== navigationEpoch) return;
       contents.hide();
       reader.show();
@@ -353,7 +363,7 @@ import { createReaderScreen } from '../screens/reader.js';
     splash.dataset.idle = '0';
 
     title.setAttribute('aria-hidden', 'false');
-    tapButton.setAttribute('aria-label', 'Перейти к содержанию');
+    tapCommand.textContent = 'К содержанию';
 
     // Каталог подготавливается заранее, но не задерживает появление заставки.
     ensureCatalog().catch((error) => {
@@ -379,7 +389,7 @@ import { createReaderScreen } from '../screens/reader.js';
       contents.show();
       phase = 'leaving';
       splash.dataset.phase = 'leaving';
-      tapButton.setAttribute('aria-label', 'Переход');
+      tapCommand.textContent = '';
       transitionTimer = window.setTimeout(() => {
         if (epoch !== navigationEpoch) return;
         hideSplashImmediately();
