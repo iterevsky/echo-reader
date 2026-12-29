@@ -630,6 +630,13 @@
       "title": "— Ярослав, подожди, пожалуйста!",
       "file": "data/chapters/090.html",
       "artwork": "data/artwork/090.json"
+    },
+    {
+      "id": "chapter-091",
+      "number": 91,
+      "title": "В течение дня, наверное, раза три",
+      "file": "data/chapters/091.html",
+      "artwork": "data/artwork/091.json"
     }
   ]
 }
