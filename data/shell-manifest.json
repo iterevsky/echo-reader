@@ -1,10 +1,10 @@
 {
-  "build": "echo-shell-editor-20261229T184257Z-dc019c93",
+  "build": "echo-shell-clean-cover-20261231-b1144cf",
   "files": [
     {
       "file": "index.html",
-      "sha256": "3910f5f48e652c9bbf1a983e629aaf3062715decef5087096b261a0f78c6ce89",
-      "bytes": 52042
+      "sha256": "f0e246cb5e3a28bdfb96a73216518e73e5775e6227c4699ec71daf2294f09101",
+      "bytes": 52038
     },
     {
       "file": "manifest.webmanifest",
@@ -58,8 +58,8 @@
     },
     {
       "file": "styles/splash-v2.css",
-      "sha256": "6fdaca258c2fb8f982a48dd95ff2f56164dc53363b0d6542e1c94ae73d54f113",
-      "bytes": 8211
+      "sha256": "5316b062a327bc1076ac98dacec52a2c1c4418f072e3ee3faa75d18f23f9b5ad",
+      "bytes": 8026
     },
     {
       "file": "styles/contents.css",
